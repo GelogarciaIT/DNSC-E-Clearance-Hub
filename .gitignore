@@ -1,0 +1,57 @@
+
+# ==========================================
+# DNSC E-CLEARANCE HUB
+# GIT IGNORE
+# ==========================================
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Python virtual environment
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Test and coverage files
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Runtime data and generated files
+logs/
+rejects/
+staging/
+archive/
+
+# Instance and uploaded data
+instance/
+uploads/
+
+# Editor and operating system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.bak
+*.swp
+
+# Sensitive sample and evaluation data
+starter_kit/registrar_students.json
+starter_kit/tamper_tests/
+docs/R18_rater_masterlist.md
+docs/R18_rating_sheets/

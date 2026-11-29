@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Admin Dashboard | DNSC E-Clearance Hub</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        :root {
+            --primary: #176B45;
+            --primary-dark: #105437;
+            --accent: #D5AD45;
+            --background: #F3F7F3;
+            --text: #26352D;
+            --muted: #78847C;
+            --border: #E3EAE4;
+            --white: #FFFFFF;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: var(--background);
+            color: var(--text);
+        }
+
+        .app-layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* SIDEBAR */
+
+        .sidebar {
+            width: 255px;
+            min-width: 255px;
+            background: var(--primary-dark);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            padding: 25px 18px;
+        }
+
+        .brand {
+            text-align: center;
+            padding: 8px 5px 28px;
+            border-bottom: 1px solid #ffffff25;
+        }
+
+        .brand img {
+            width: 100%;
+            max-width: 190px;
+            background: white;
+            border-radius: 12px;
+            padding: 8px;
+            display: block;
+            margin: 0 auto 15px;
+        }
+
+        .brand h2 {
+            font-size: 17px;
+            line-height: 1.4;
+        }
+
+        .brand p {
+            font-size: 11px;
+            color: #D5E7DB;
+            margin-top: 5px;
+        }
+
+        .nav-label {
+            color: #AFCDBB;
+            font-size: 11px;
+            font-weight: bold;
+            letter-spacing: 1.2px;
+            margin: 28px 10px 12px;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 13px 14px;
+            margin-bottom: 7px;
+            border-radius: 8px;
+            color: #E3F0E7;
+            text-decoration: none;
+            font-size: 14px;
+            transition: 0.2s;
+        }
+
+        .nav-link:hover,
+        .nav-link.active {
+            background: #ffffff1c;
+            color: white;
+        }
+
+        .nav-link.active {
+            border-left: 3px solid var(--accent);
+            font-weight: bold;
+        }
+
+        .nav-icon {
+            width: 20px;
+            text-align: center;
+            font-size: 17px;
+        }
+
+        .sidebar-footer {
+            margin-top: auto;
+            padding-top: 20px;
+            border-top: 1px solid #ffffff25;
+            font-size: 11px;
+            color: #C5DCCB;
+            line-height: 1.6;
+            text-align: center;
+        }
+
+        /* MAIN CONTENT */
+
+        .main-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .topbar {
+            height: 76px;
+            background: white;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 35px;
+            gap: 15px;
+        }
+
+        .topbar h1 {
+            font-size: 20px;
+            color: var(--text);
+        }
+
+        .topbar p {
+            color: var(--muted);
+            font-size: 12px;
+            margin-top: 4px;
+        }
+
+        .logout-button {
+            padding: 10px 19px;
+            background: white;
+            color: var(--primary);
+            border: 1px solid var(--primary);
+            border-radius: 7px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .logout-button:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        main {
+            padding: 32px 35px;
+            max-width: 1700px;
+            margin: auto;
+        }
+
+        .page-heading {
+            margin-bottom: 25px;
+        }
+
+        .page-heading h2 {
+            font-size: 25px;
+            margin-bottom: 7px;
+        }
+
+        .page-heading p {
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .term-label {
+            color: var(--primary);
+            font-weight: bold;
+        }
+
+        /* SUMMARY CARDS */
+
+
+        /* SUMMARY CARDS */
+
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 18px;
+            margin-bottom: 32px;
+        }
+
+        .card {
+            position: relative;
+            background: white;
+            padding: 23px;
+            border: 1px solid var(--border);
+            border-radius: 13px;
+            box-shadow: 0 3px 12px rgba(24, 60, 37, 0.05);
+            border-top: 4px solid var(--primary);
+            min-width: 0;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 7px 18px rgba(24, 60, 37, 0.09);
+        }
+
+        .card h3 {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-bottom: 17px;
+        }
+
+        .card p {
+            font-size: 32px;
+            font-weight: bold;
+            color: var(--primary);
+            line-height: 1.2;
+        }
+
+        #holdCount {
+            color: #C13D36;
+        }
+
+        #pendingCount {
+            color: #B17A19;
+        }
+
+        #notApplicableCount {
+            color: #737D76;
+        }
+
+        @media (max-width: 1100px) {
+            .summary {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 650px) {
+            .summary {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 12px;
+            }
+
+            .card {
+                padding: 17px;
+            }
+
+            .card p {
+                font-size: 27px;
+            }
+        }
+
+
+        /* RECORDS TABLE */
+
+
+        /* RECORDS TABLE */
+
+        .table-container {
+            background: white;
+            padding: 26px;
+            border: 1px solid var(--border);
+            border-radius: 13px;
+            box-shadow: 0 3px 12px rgba(24, 60, 37, 0.05);
+        }
+
+        .table-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 22px;
+        }
+
+        .table-heading h2 {
+            font-size: 19px;
+            color: var(--text);
+        }
+
+        .table-heading span {
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .search-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        #studentSearch {
+            flex: 1;
+            min-width: 0;
+            padding: 13px 15px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 13px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        #studentSearch:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(23, 107, 69, 0.10);
+        }
+
+        #clearSearch {
+            padding: 12px 20px;
+            background: #EAF5EE;
+            color: var(--primary-dark);
+            border: 1px solid #D5E8DA;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+
+        #clearSearch:hover {
+            background: #DCEADF;
+        }
+
+        .message {
+            color: var(--muted);
+            font-size: 12px;
+            margin: 12px 0;
+        }
+
+        .error-message {
+            color: #B42318;
+        }
+
+        .table-scroll {
+            width: 100%;
+            overflow-x: auto;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+        }
+
+        table {
+            width: 100%;
+            min-width: 750px;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        th,
+        td {
+            padding: 15px 14px;
+            text-align: left;
+            border-bottom: 1px solid #EDF1ED;
+            white-space: nowrap;
+        }
+
+        th {
+            background: #EDF5EF;
+            color: var(--primary-dark);
+            font-size: 12px;
+            font-weight: bold;
+            letter-spacing: 0.2px;
+        }
+
+        tbody tr {
+            transition: background 0.2s;
+        }
+
+        tbody tr:hover {
+            background: #F4F9F5;
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        td:nth-child(2) {
+            font-weight: bold;
+            color: var(--primary-dark);
+        }
+
+        td a:hover {
+            text-decoration: underline !important;
+        }
+
+        @media (max-width: 650px) {
+            .table-container {
+                padding: 16px;
+            }
+
+            .table-heading {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .search-container {
+                flex-wrap: wrap;
+            }
+
+            #studentSearch {
+                flex-basis: 100%;
+            }
+
+            #clearSearch {
+                width: 100%;
+            }
+        }
+
+
+        /* STATUS BADGES */
+
+
+        /* STATUS BADGES */
+
+        .status {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 7px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: bold;
+            letter-spacing: 0.3px;
+            white-space: nowrap;
+        }
+
+        .CLEARED {
+            background: #D9F5E5;
+            color: #187443;
+            border: 1px solid #BCE8CE;
+        }
+
+        .HOLD {
+            background: #FFE0E0;
+            color: #B42318;
+            border: 1px solid #F5C3C3;
+        }
+
+        .PENDING {
+            background: #FFF0CC;
+            color: #946200;
+            border: 1px solid #F0DDAA;
+        }
+
+        .NOT_APPLICABLE {
+            background: #E8EDE9;
+            color: #58645C;
+            border: 1px solid #D8E0DA;
+        }
+
+
+        /* RESPONSIVE */
+
+        @media (max-width: 1100px) {
+            .summary {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+
+            main {
+                padding: 25px 22px;
+            }
+        }
+
+        @media (max-width: 750px) {
+            .app-layout {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                min-width: 0;
+                padding: 15px;
+            }
+
+            .brand {
+                display: flex;
+                align-items: center;
+                text-align: left;
+                gap: 13px;
+                padding: 5px;
+            }
+
+            .brand img {
+                width: 75px;
+                margin: 0;
+            }
+
+            .brand h2 {
+                font-size: 15px;
+            }
+
+            .nav-label {
+                margin-top: 15px;
+            }
+
+            .sidebar-footer {
+                display: none;
+            }
+
+            .topbar {
+                padding: 15px 20px;
+                height: auto;
+            }
+
+            .summary {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 480px) {
+            main {
+                padding: 20px 13px;
+            }
+
+            .topbar {
+                padding: 15px;
+            }
+
+            .topbar h1 {
+                font-size: 16px;
+            }
+
+            .summary {
+                gap: 10px;
+            }
+
+            .card {
+                padding: 16px;
+            }
+
+            .card p {
+                font-size: 25px;
+            }
+
+            .table-container {
+                padding: 15px;
+            }
+
+            .table-heading {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .search-container {
+                flex-wrap: wrap;
+            }
+
+            #studentSearch {
+                flex-basis: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="app-layout">
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+
+            <div class="brand">
+                <img src="{{ url_for('static', filename='images/DNSC E-Clearance Hub Logo.png') }}"
+                    alt="DNSC E-Clearance Hub Logo">
+
+                <div>
+                    <h2>DNSC E-Clearance Hub</h2>
+                    <p>Student Clearance System</p>
+                </div>
+            </div>
+
+            <p class="nav-label">MAIN MENU</p>
+
+            <nav>
+                <a href="{{ url_for('main.dashboard') }}" class="nav-link active">
+                    <span class="nav-icon">▦</span>
+                    Dashboard
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                Davao del Norte State College<br>
+                Electronic Student Clearance Management System
+            </div>
+
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <div class="main-content">
+
+            <header class="topbar">
+
+                <div>
+                    <h1>Admin Dashboard</h1>
+                    <p>Student Clearance Management System</p>
+                </div>
+
+                <form method="POST" action="{{ url_for('main.logout') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <button type="submit" class="logout-button">
+                        Logout
+                    </button>
+                </form>
+
+            </header>
+
+            <main>
+
+                <section class="page-heading">
+                    <h2>Dashboard Overview</h2>
+
+                    <p>
+                        Academic Term:
+                        <span class="term-label">{{ term }}</span>
+                    </p>
+                </section>
+
+                <!-- SUMMARY CARDS -->
+                <section class="summary">
+
+                    <div class="card">
+                        <h3>Total Students</h3>
+                        <p id="totalStudents">0</p>
+                    </div>
+
+                    <div class="card">
+                        <h3>Cleared</h3>
+                        <p id="clearedCount">0</p>
+                    </div>
+
+                    <div class="card">
+                        <h3>On Hold</h3>
+                        <p id="holdCount">0</p>
+                    </div>
+
+                    <div class="card">
+                        <h3>Pending</h3>
+                        <p id="pendingCount">0</p>
+                    </div>
+
+                    <div class="card">
+                        <h3>Not Applicable</h3>
+                        <p id="notApplicableCount">0</p>
+                    </div>
+
+                </section>
+
+                <!-- STUDENT RECORDS -->
+                <section class="table-container">
+
+                    <div class="table-heading">
+                        <h2>Student Clearance Records</h2>
+                        <span>Student monitoring and clearance status</span>
+                    </div>
+
+                    <div class="search-container">
+
+                        <input type="text" id="studentSearch" placeholder="Search student number or name...">
+
+                        <button type="button" id="clearSearch">
+                            Clear
+                        </button>
+
+                    </div>
+
+                    <p class="message" id="recordCount">
+                        Loading student records...
+                    </p>
+
+                    <p class="message error-message" id="dashboardError" role="alert"></p>
+
+                    <div class="table-scroll">
+
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Student No.</th>
+                                    <th>Student Name</th>
+                                    <th>Program</th>
+                                    <th>Year</th>
+                                    <th>Library</th>
+                                    <th>Accounting</th>
+                                    <th>Overall</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="studentTableBody">
+                                <tr>
+                                    <td colspan="7">Loading records...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                    </div>
+
+                </section>
+
+            </main>
+
+        </div>
+
+    </div>
+
+    <script src="{{ url_for('static', filename='js/admin_dashboard.js') }}" defer></script>
+
+</body>
+
+</html>

@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Student Clearance Details | DNSC E-Clearance Hub</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        :root {
+            --primary: #176B45;
+            --primary-dark: #105437;
+            --background: #F3F7F3;
+            --surface: #FFFFFF;
+            --text: #26352D;
+            --muted: #78847C;
+            --border: #E0E8E1;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: var(--background);
+            color: var(--text);
+        }
+
+        /* HEADER */
+
+        header {
+            background: var(--primary-dark);
+            color: white;
+            padding: 16px 35px;
+        }
+
+        .header-content {
+            max-width: 1400px;
+            margin: auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .brand img {
+            width: 95px;
+            height: 65px;
+            object-fit: contain;
+            background: white;
+            border-radius: 8px;
+            padding: 5px;
+        }
+
+        .brand h1 {
+            font-size: 20px;
+            margin-bottom: 5px;
+        }
+
+        .brand p {
+            color: #D5E7DB;
+            font-size: 12px;
+        }
+
+        .logout-button {
+            background: white;
+            color: var(--primary);
+            border: none;
+            padding: 11px 20px;
+            border-radius: 7px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .logout-button:hover {
+            background: #EAF5EE;
+        }
+
+        /* MAIN LAYOUT */
+
+        main {
+            max-width: 1250px;
+            margin: 30px auto;
+            padding: 0 22px;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-bottom: 22px;
+            color: var(--primary);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .back-link:hover {
+            text-decoration: underline;
+        }
+
+        .page-heading {
+            margin-bottom: 22px;
+        }
+
+        .page-heading h2 {
+            font-size: 25px;
+            margin-bottom: 7px;
+        }
+
+        .page-heading p {
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 23px;
+            box-shadow: 0 3px 12px rgba(26, 70, 46, 0.04);
+        }
+
+        /* STUDENT PROFILE */
+
+        .student-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+            border-top: 4px solid var(--primary);
+            margin-bottom: 28px;
+        }
+
+        .profile-label {
+            color: var(--primary);
+            font-size: 11px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+
+        .student-info h2 {
+            font-size: 23px;
+            margin-bottom: 13px;
+        }
+
+        .student-info p {
+            color: var(--muted);
+            font-size: 13px;
+            margin-top: 8px;
+        }
+
+        .student-info p span {
+            color: var(--text);
+            font-weight: bold;
+        }
+
+        /* STATUS */
+
+        .status {
+            display: inline-block;
+            padding: 8px 13px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .CLEARED {
+            background: #D9F5E5;
+            color: #187443;
+        }
+
+        .HOLD {
+            background: #FFE0E0;
+            color: #B42318;
+        }
+
+        .PENDING {
+            background: #FFF0CC;
+            color: #946200;
+        }
+
+        .NOT_APPLICABLE {
+            background: #E8E8E8;
+            color: #555;
+        }
+
+        /* OFFICE SUMMARY */
+
+        .section-heading {
+            font-size: 18px;
+            margin-bottom: 15px;
+        }
+
+        .office-summary {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 18px;
+            margin-bottom: 30px;
+        }
+
+        .office-summary-card {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 21px;
+            box-shadow: 0 3px 12px rgba(26, 70, 46, 0.04);
+        }
+
+        .office-icon {
+            width: 42px;
+            height: 42px;
+            background: #EAF5EE;
+            color: var(--primary);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 21px;
+            margin-bottom: 15px;
+        }
+
+        .office-summary-card h3 {
+            font-size: 16px;
+            margin-bottom: 13px;
+        }
+
+        .office-summary-card p {
+            color: var(--muted);
+            font-size: 12px;
+            margin-top: 10px;
+        }
+
+        /* DETAILED OFFICE INFORMATION */
+
+        .details-section {
+            margin-bottom: 30px;
+        }
+
+        .office-details {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+        }
+
+        .office-card {
+            position: relative;
+            padding-left: 25px;
+        }
+
+        .office-card::before {
+            content: "";
+            position: absolute;
+            top: 20px;
+            bottom: 20px;
+            left: 0;
+            width: 4px;
+            background: var(--primary);
+            border-radius: 0 5px 5px 0;
+        }
+
+        .office-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .office-heading h3 {
+            font-size: 16px;
+        }
+
+        .office-description {
+            color: var(--muted);
+            font-size: 12px;
+            margin-top: 5px;
+        }
+
+        .office-card ul {
+            margin: 12px 0 0 20px;
+            padding-left: 5px;
+            line-height: 1.9;
+            font-size: 13px;
+            color: #58655C;
+        }
+
+        /* OVERALL CLEARANCE */
+
+        .overall {
+            background: #F9FCF9;
+            border: 1px solid #CFE3D4;
+            border-left: 5px solid var(--primary);
+            margin-bottom: 25px;
+        }
+
+        .overall h2 {
+            font-size: 20px;
+            margin-bottom: 10px;
+        }
+
+        .overall-description {
+            color: var(--muted);
+            font-size: 13px;
+            margin-bottom: 16px;
+        }
+
+        #overallReasons {
+            margin-top: 15px;
+            line-height: 1.8;
+            font-size: 13px;
+        }
+
+        #overallReasons ul {
+            margin-left: 20px;
+        }
+
+        /* MESSAGES */
+
+        #loadingMessage,
+        #errorMessage {
+            margin-bottom: 18px;
+            padding: 13px;
+            border-radius: 8px;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        #loadingMessage {
+            background: white;
+            color: var(--muted);
+        }
+
+        #errorMessage {
+            background: #FFF0EF;
+            color: #B42318;
+        }
+
+        /* RESPONSIVE */
+
+        @media (max-width: 850px) {
+            .office-summary {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .office-details {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 550px) {
+            header {
+                padding: 15px;
+            }
+
+            .brand img {
+                width: 65px;
+                height: 50px;
+            }
+
+            .brand h1 {
+                font-size: 15px;
+            }
+
+            .brand p {
+                font-size: 10px;
+            }
+
+            .logout-button {
+                padding: 9px 11px;
+                font-size: 12px;
+            }
+
+            main {
+                padding: 0 14px;
+                margin: 22px auto;
+            }
+
+            .page-heading h2 {
+                font-size: 21px;
+            }
+
+            .student-info {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .office-summary {
+                grid-template-columns: 1fr;
+            }
+
+            .card,
+            .office-summary-card {
+                padding: 18px;
+            }
+
+            .office-card {
+                padding-left: 22px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="header-content">
+
+            <div class="brand">
+                <img src="{{ url_for('static', filename='images/DNSC E-Clearance Hub Logo.png') }}"
+                    alt="DNSC E-Clearance Hub Logo">
+
+                <div>
+                    <h1>DNSC E-Clearance Hub</h1>
+                    <p>Student Clearance Management System</p>
+                </div>
+            </div>
+
+            <form method="POST" action="{{ url_for('main.logout') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <button type="submit" class="logout-button">
+                    Logout
+                </button>
+            </form>
+
+        </div>
+    </header>
+
+    <main id="studentDetails" data-student-no="{{ student_no }}">
+
+        {% if session.get("role") == "ADMIN" %}
+        <a href="{{ url_for('main.dashboard') }}" class="back-link">
+            &larr; Back to Dashboard
+        </a>
+        {% endif %}
+
+        <section class="page-heading">
+            <h2>Student Clearance Details</h2>
+            <p>Monitor the student's clearance progress across all participating offices.</p>
+        </section>
+
+        <div id="loadingMessage">
+            Loading student clearance details...
+        </div>
+
+        <div id="errorMessage" role="alert"></div>
+
+
+
+        <!-- STUDENT PROFILE -->
+
+        <section class="card student-info">
+
+            <div>
+                <p class="profile-label">STUDENT PROFILE</p>
+
+                <h2 id="studentName">Loading...</h2>
+
+                <p>
+                    Student Number:
+                    <span id="studentNumber"></span>
+                </p>
+
+                <p>
+                    Academic Term:
+                    <span id="academicTerm"></span>
+                </p>
+            </div>
+
+            <span id="overallStatus" class="status PENDING">
+                Loading...
+            </span>
+
+        </section>
+
+        <!-- OFFICE SUMMARY -->
+
+        <h2 class="section-heading">Office Clearance Overview</h2>
+
+        <section class="office-summary">
+
+            <article class="office-summary-card">
+                <div class="office-icon">▤</div>
+                <h3>Library</h3>
+
+                <span id="libraryStatus" class="status PENDING">
+                    Loading...
+                </span>
+
+                <p>Library obligations and records</p>
+            </article>
+
+            <article class="office-summary-card">
+                <div class="office-icon">₱</div>
+                <h3>Accounting</h3>
+
+                <span id="accountingStatus" class="status PENDING">
+                    Loading...
+                </span>
+
+                <p>Payments and outstanding balances</p>
+            </article>
+
+            <article class="office-summary-card">
+                <div class="office-icon">♙</div>
+                <h3>Student Affairs</h3>
+
+                <span id="studentAffairsStatus" class="status PENDING">
+                    Loading...
+                </span>
+
+                <p>Student affairs obligations</p>
+            </article>
+
+        </section>
+
+        <!-- OFFICE DETAILS -->
+
+        <section class="details-section">
+
+            <h2 class="section-heading">Detailed Clearance Information</h2>
+
+            <div class="office-details">
+
+                <article class="card office-card">
+                    <div class="office-heading">
+                        <div>
+                            <h3>Library Clearance</h3>
+                            <p class="office-description">
+                                Library books, equipment, and obligations
+                            </p>
+                        </div>
+                    </div>
+
+                    <ul id="libraryReasons"></ul>
+                </article>
+
+                <article class="card office-card">
+                    <div class="office-heading">
+                        <div>
+                            <h3>Accounting Clearance</h3>
+                            <p class="office-description">
+                                Assessments, payments, and balances
+                            </p>
+                        </div>
+                    </div>
+
+                    <ul id="accountingReasons"></ul>
+                </article>
+
+                <article class="card office-card">
+                    <div class="office-heading">
+                        <div>
+                            <h3>Student Affairs Clearance</h3>
+                            <p class="office-description">
+                                Organization and other obligations
+                            </p>
+                        </div>
+                    </div>
+
+                    <ul id="studentAffairsReasons"></ul>
+                </article>
+
+            </div>
+
+        </section>
+
+        <!-- OVERALL CLEARANCE -->
+
+        <section class="card overall">
+
+            <h2>Overall Clearance Summary</h2>
+
+            <p class="overall-description">
+                Consolidated clearance result from all participating offices.
+            </p>
+
+            <span id="overallStatusDetails" class="status PENDING">
+                Loading...
+            </span>
+
+            <div id="overallReasons"></div>
+
+        </section>
+
+    </main>
+
+    <script src="{{ url_for('static', filename='js/student_details.js') }}" defer>
+    </script>
+
+</body>
+
+</html>

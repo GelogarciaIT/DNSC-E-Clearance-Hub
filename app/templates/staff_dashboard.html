@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Staff Dashboard - DNSC E-Clearance Hub</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f4f4f8;
+        }
+
+        header {
+            background: #39245f;
+            color: white;
+            padding: 25px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        button {
+            background: white;
+            color: #39245f;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        main {
+            padding: 40px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div>
+            <h1>DNSC E-Clearance Hub</h1>
+            <p>Staff Dashboard</p>
+        </div>
+
+        <form method="POST" action="{{ url_for('main.logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit">Logout</button>
+        </form>
+    </header>
+
+    <main>
+        <h2>Welcome, {{ session["username"] }}!</h2>
+        <p>Office: {{ session["office"] }}</p>
+        <p>Staff dashboard is under development.</p>
+    </main>
+
+</body>
+
+</html>

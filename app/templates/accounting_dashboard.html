@@ -1,0 +1,678 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Accounting Dashboard | DNSC E-Clearance Hub</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        :root {
+            --primary: #176B45;
+            --primary-dark: #105437;
+            --primary-light: #EAF5EE;
+            --accent: #D5AD45;
+            --background: #F3F7F3;
+            --text: #26352D;
+            --muted: #78847C;
+            --border: #E3EAE4;
+            --white: #FFFFFF;
+            --danger: #C13D36;
+            --success: #187443;
+            --warning: #B17A19;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: var(--background);
+            color: var(--text);
+        }
+
+        .app-layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* SIDEBAR */
+
+        .sidebar {
+            width: 255px;
+            min-width: 255px;
+            background: var(--primary-dark);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            padding: 25px 18px;
+        }
+
+        .brand {
+            text-align: center;
+            padding: 8px 5px 28px;
+            border-bottom: 1px solid #ffffff25;
+        }
+
+        .brand img {
+            width: 100%;
+            max-width: 190px;
+            background: white;
+            border-radius: 12px;
+            padding: 8px;
+            display: block;
+            margin: 0 auto 15px;
+        }
+
+        .brand h2 {
+            font-size: 17px;
+            line-height: 1.4;
+        }
+
+        .brand p {
+            font-size: 11px;
+            color: #D5E7DB;
+            margin-top: 5px;
+        }
+
+        .nav-label {
+            color: #AFCDBB;
+            font-size: 11px;
+            font-weight: bold;
+            letter-spacing: 1.2px;
+            margin: 28px 10px 12px;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 13px 14px;
+            margin-bottom: 7px;
+            border-radius: 8px;
+            color: #E3F0E7;
+            text-decoration: none;
+            font-size: 14px;
+            transition: background 0.2s ease;
+        }
+
+        .nav-link:hover {
+            background: #ffffff12;
+        }
+
+        .nav-link.active {
+            background: #ffffff1c;
+            color: white;
+            border-left: 3px solid var(--accent);
+            font-weight: bold;
+        }
+
+        .nav-icon {
+            width: 20px;
+            text-align: center;
+            font-size: 17px;
+        }
+
+        .sidebar-footer {
+            margin-top: auto;
+            padding-top: 20px;
+            border-top: 1px solid #ffffff25;
+            font-size: 11px;
+            color: #C5DCCB;
+            line-height: 1.6;
+            text-align: center;
+        }
+
+        /* MAIN CONTENT */
+
+        .main-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .topbar {
+            min-height: 76px;
+            background: white;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px 35px;
+            gap: 15px;
+        }
+
+        .topbar h1 {
+            font-size: 20px;
+            color: var(--text);
+        }
+
+        .topbar p {
+            color: var(--muted);
+            font-size: 12px;
+            margin-top: 4px;
+        }
+
+        .logout-button {
+            padding: 10px 19px;
+            background: white;
+            color: var(--primary);
+            border: 1px solid var(--primary);
+            border-radius: 7px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .logout-button:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        main {
+            padding: 32px 35px;
+            max-width: 1700px;
+            margin: auto;
+        }
+
+        /* WELCOME */
+
+        .welcome {
+            margin-bottom: 27px;
+        }
+
+        .welcome h2 {
+            font-size: 25px;
+            margin-bottom: 8px;
+        }
+
+        .welcome p {
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .welcome-name {
+            color: var(--primary);
+        }
+
+        /* SUMMARY CARDS */
+
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 18px;
+            margin-bottom: 30px;
+        }
+
+        .summary-card {
+            position: relative;
+            background: white;
+            padding: 23px;
+            border: 1px solid var(--border);
+            border-top: 3px solid var(--primary);
+            border-radius: 12px;
+            box-shadow: 0 3px 12px #183c2510;
+            min-width: 0;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .summary-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 7px 18px #183c2518;
+        }
+
+        .summary-card p {
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.5;
+            margin-bottom: 13px;
+        }
+
+        .summary-card h2 {
+            color: var(--primary);
+            font-size: 27px;
+            overflow-wrap: anywhere;
+        }
+
+        #holdCount {
+            color: var(--danger);
+        }
+
+        #clearedCount {
+            color: var(--success);
+        }
+
+        #totalBalance {
+            color: var(--warning);
+            font-size: 23px;
+        }
+
+        /* ACCOUNTING RECORDS */
+
+        .records-section {
+            background: white;
+            padding: 25px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: 0 3px 12px #183c250a;
+        }
+
+        .records-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .records-header h2 {
+            font-size: 19px;
+            color: var(--text);
+        }
+
+        .records-subtitle {
+            color: var(--muted);
+            font-size: 12px;
+            margin-top: 5px;
+            line-height: 1.5;
+        }
+
+        .search-wrapper {
+            position: relative;
+            width: 320px;
+            max-width: 100%;
+        }
+
+        .search-wrapper span {
+            position: absolute;
+            left: 13px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--muted);
+            font-size: 15px;
+            pointer-events: none;
+        }
+
+        #studentSearch {
+            padding: 12px 15px 12px 38px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            width: 100%;
+            font-size: 13px;
+            outline: none;
+            background: #FFFFFF;
+            color: var(--text);
+            transition: border 0.2s, box-shadow 0.2s;
+        }
+
+        #studentSearch:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px #176b4515;
+        }
+
+        #dashboardError {
+            color: #B42318;
+            font-size: 13px;
+            margin-bottom: 15px;
+            line-height: 1.5;
+        }
+
+        /* TABLE */
+
+        .table-container {
+            width: 100%;
+            overflow-x: auto;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1050px;
+            font-size: 13px;
+        }
+
+        th,
+        td {
+            padding: 15px 13px;
+            text-align: left;
+            border-bottom: 1px solid #EDF1ED;
+            white-space: nowrap;
+        }
+
+        th {
+            background: #EDF5EF;
+            color: var(--primary-dark);
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        tbody tr {
+            transition: background 0.15s ease;
+        }
+
+        tbody tr:hover {
+            background: #F8FBF8;
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* PAYMENT VALUES */
+
+        .balance {
+            font-weight: bold;
+            color: var(--danger);
+        }
+
+        .paid {
+            color: var(--success);
+            font-weight: bold;
+        }
+
+        /* ACTION BUTTON */
+
+        .action-button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 9px 14px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s ease, transform 0.2s ease;
+        }
+
+        .action-button:hover:not(:disabled) {
+            background: var(--primary-dark);
+            transform: translateY(-1px);
+        }
+
+        .action-button:focus-visible,
+        .logout-button:focus-visible {
+            outline: 3px solid #D5AD45;
+            outline-offset: 2px;
+        }
+
+        .action-button:disabled {
+            background: #AAB4AC;
+            color: white;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* RESPONSIVE */
+
+        @media (max-width: 1200px) {
+            .summary {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            main {
+                padding: 25px 22px;
+            }
+        }
+
+        @media (max-width: 750px) {
+            .app-layout {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                min-width: 0;
+                padding: 15px;
+            }
+
+            .brand {
+                display: flex;
+                align-items: center;
+                text-align: left;
+                gap: 13px;
+                padding: 5px;
+            }
+
+            .brand img {
+                width: 75px;
+                margin: 0;
+            }
+
+            .brand h2 {
+                font-size: 15px;
+            }
+
+            .nav-label {
+                margin-top: 15px;
+            }
+
+            .sidebar-footer {
+                display: none;
+            }
+
+            .topbar {
+                padding: 15px 20px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            main {
+                padding: 20px 13px;
+            }
+
+            .topbar {
+                padding: 15px;
+            }
+
+            .topbar h1 {
+                font-size: 16px;
+            }
+
+            .summary {
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }
+
+            .summary-card {
+                padding: 18px;
+            }
+
+            #totalBalance {
+                font-size: 23px;
+            }
+
+            .records-section {
+                padding: 15px;
+            }
+
+            .records-header {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .search-wrapper {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="app-layout">
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+
+            <div class="brand">
+                <img
+                    src="{{ url_for('static', filename='images/DNSC E-Clearance Hub Logo.png') }}"
+                    alt="DNSC E-Clearance Hub Logo"
+                >
+
+                <div>
+                    <h2>DNSC E-Clearance Hub</h2>
+                    <p>Accounting Office Portal</p>
+                </div>
+            </div>
+
+            <p class="nav-label">MAIN MENU</p>
+
+            <nav>
+                <a
+                    href="{{ url_for('main.accounting_dashboard') }}"
+                    class="nav-link active"
+                >
+                    <span class="nav-icon">▦</span>
+                    Accounting Dashboard
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                Davao del Norte State College<br>
+                Electronic Student Clearance Management System
+            </div>
+
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <div class="main-content">
+
+            <header class="topbar">
+
+                <div>
+                    <h1>Accounting Dashboard</h1>
+                    <p>Payment and Clearance Management</p>
+                </div>
+
+                <form method="POST" action="{{ url_for('main.logout') }}">
+                    <input
+                        type="hidden"
+                        name="csrf_token"
+                        value="{{ csrf_token() }}"
+                    >
+
+                    <button type="submit" class="logout-button">
+                        Logout
+                    </button>
+                </form>
+
+            </header>
+
+            <main>
+
+                <!-- WELCOME SECTION -->
+                <section class="welcome">
+                    <h2>
+                        Welcome,
+                        <span class="welcome-name">{{ session["username"] }}</span>!
+                    </h2>
+
+                    <p>
+                        Manage student assessments, payments, and outstanding balances.
+                    </p>
+                </section>
+
+                <!-- SUMMARY CARDS -->
+                <section class="summary">
+
+                    <div class="summary-card">
+                        <p>Total Accounting Records</p>
+                        <h2 id="totalRecords">0</h2>
+                    </div>
+
+                    <div class="summary-card">
+                        <p>Students on Hold</p>
+                        <h2 id="holdCount">0</h2>
+                    </div>
+
+                    <div class="summary-card">
+                        <p>Students Cleared</p>
+                        <h2 id="clearedCount">0</h2>
+                    </div>
+
+                    <div class="summary-card">
+                        <p>Total Outstanding Balance</p>
+                        <h2 id="totalBalance">₱0.00</h2>
+                    </div>
+
+                </section>
+
+                <!-- ACCOUNTING RECORDS -->
+                <section class="records-section">
+
+                    <div class="records-header">
+
+                        <div>
+                            <h2>Accounting Records</h2>
+                            <p class="records-subtitle">
+                                Monitor student assessments, payments, and balances
+                            </p>
+                        </div>
+
+                        <div class="search-wrapper">
+                            <span aria-hidden="true">⌕</span>
+                            <input
+                                type="text"
+                                id="studentSearch"
+                                placeholder="Search student number or name..."
+                                aria-label="Search student number or name"
+                            >
+                        </div>
+
+                    </div>
+
+                    <p id="dashboardError" role="alert"></p>
+
+                    <div class="table-container">
+
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Student No.</th>
+                                    <th>Student Name</th>
+                                    <th>Program</th>
+                                    <th>Assessed</th>
+                                    <th>Paid</th>
+                                    <th>Balance</th>
+                                    <th>Last Payment</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="accountingTableBody">
+                                <tr>
+                                    <td colspan="8">
+                                        Loading Accounting records...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                    </div>
+
+                </section>
+
+            </main>
+
+        </div>
+
+    </div>
+
+    <script
+        src="{{ url_for('static', filename='js/accounting_dashboard.js') }}"
+        defer
+    ></script>
+
+</body>
+</html>

@@ -1,0 +1,645 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Student Affairs Dashboard - DNSC E-Clearance Hub</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        :root {
+            --primary: #176B45;
+            --primary-dark: #105437;
+            --accent: #D5AD45;
+            --background: #F3F7F3;
+            --surface: #FFFFFF;
+            --text: #26352D;
+            --muted: #78847C;
+            --border: #E0E8E1;
+            --soft-green: #EAF5EE;
+            --danger: #C83E35;
+            --shadow: 0 5px 16px rgba(26, 70, 46, 0.06);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: var(--background);
+            color: var(--text);
+        }
+
+        button,
+        input,
+        select {
+            font: inherit;
+        }
+
+        button {
+            cursor: pointer;
+            border: none;
+            border-radius: 7px;
+            padding: 11px 17px;
+            font-weight: bold;
+            transition: background 0.2s ease, transform 0.2s ease;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .app-layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+
+        .sidebar {
+            width: 265px;
+            flex-shrink: 0;
+            background: var(--primary-dark);
+            color: white;
+            padding: 30px 19px;
+        }
+
+        .brand {
+            text-align: center;
+            padding: 5px 0 28px;
+            border-bottom: 1px solid rgba(255,255,255,0.15);
+        }
+
+        .brand-logo {
+            width: 100%;
+            max-width: 196px;
+            height: 136px;
+            object-fit: contain;
+            background: white;
+            border-radius: 12px;
+            padding: 9px;
+            margin-bottom: 15px;
+        }
+
+        .brand h2 {
+            font-size: 18px;
+            margin-bottom: 7px;
+        }
+
+        .brand p {
+            color: #D9E9DE;
+            font-size: 12px;
+        }
+
+        .menu-label {
+            margin: 28px 10px 12px;
+            color: #B8D6C3;
+            font-size: 11px;
+            font-weight: bold;
+            letter-spacing: 1.2px;
+        }
+
+        .menu-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 15px 16px;
+            border-radius: 9px;
+            background: rgba(255,255,255,0.12);
+            border-left: 3px solid var(--accent);
+            color: white;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        /* Main content */
+
+        .main-area {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .topbar {
+            min-height: 78px;
+            padding: 16px 35px;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .topbar h1 {
+            font-size: 21px;
+            margin-bottom: 5px;
+        }
+
+        .topbar p {
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        .logout {
+            background: white;
+            color: var(--primary);
+            border: 1px solid var(--primary);
+        }
+
+        .logout:hover {
+            background: var(--soft-green);
+        }
+
+        main {
+            padding: 30px 35px;
+        }
+
+        .welcome {
+            margin-bottom: 25px;
+        }
+
+        .welcome h2 {
+            font-size: 25px;
+            margin-bottom: 8px;
+        }
+
+        .welcome h2 span {
+            color: var(--primary);
+        }
+
+        .welcome p {
+            color: var(--muted);
+            margin-top: 6px;
+            font-size: 14px;
+        }
+
+        .term-label {
+            display: inline-block;
+            margin-top: 12px;
+            padding: 8px 12px;
+            border-radius: 7px;
+            background: var(--soft-green);
+            color: var(--primary-dark);
+            font-size: 13px;
+        }
+
+        /* Sections */
+
+        .section {
+            background: var(--surface);
+            padding: 25px;
+            margin-bottom: 24px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+        }
+
+        .section-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .section-heading h2 {
+            font-size: 19px;
+        }
+
+        .section-description {
+            margin-top: 6px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        /* Form */
+
+        #addObligationForm {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1.5fr auto;
+            gap: 12px;
+            align-items: center;
+        }
+
+        input,
+        select {
+            width: 100%;
+            min-width: 0;
+            padding: 12px 13px;
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            background: white;
+            color: var(--text);
+            outline: none;
+        }
+
+        input:focus,
+        select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(23,107,69,0.10);
+        }
+
+        input::placeholder {
+            color: #9AA59D;
+        }
+
+        .primary {
+            background: var(--primary);
+            color: white;
+            white-space: nowrap;
+        }
+
+        .primary:hover {
+            background: var(--primary-dark);
+        }
+
+        .success {
+            background: var(--primary);
+            color: white;
+        }
+
+        /* Tables */
+
+        .table-container {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            min-width: 850px;
+            border-collapse: collapse;
+        }
+
+        th,
+        td {
+            padding: 14px 13px;
+            text-align: left;
+            border-bottom: 1px solid #EDF1ED;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        th {
+            background: #EDF5EF;
+            color: var(--primary-dark);
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        tbody tr:hover {
+            background: #FAFCFA;
+        }
+
+        .empty {
+            color: var(--muted);
+            padding: 20px 13px;
+            text-align: center;
+        }
+
+        /* Messages */
+
+        .message {
+            padding: 13px 15px;
+            margin-bottom: 16px;
+            border-radius: 8px;
+            background: var(--soft-green);
+            color: var(--primary-dark);
+            border: 1px solid #D5E9DA;
+            font-size: 13px;
+        }
+
+        #apiMessage {
+            display: none;
+        }
+
+        #apiMessage.error,
+        .error-message {
+            background: #FFF0EF;
+            color: var(--danger);
+            border-color: #F4D2CF;
+        }
+
+        /* Responsive layout */
+
+        @media (max-width: 1100px) {
+            #addObligationForm {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            #addObligationForm button {
+                width: fit-content;
+            }
+        }
+
+        @media (max-width: 800px) {
+            .sidebar {
+                width: 215px;
+                padding: 25px 14px;
+            }
+
+            main {
+                padding: 25px 20px;
+            }
+
+            .topbar {
+                padding: 16px 20px;
+            }
+        }
+
+        @media (max-width: 650px) {
+            .app-layout {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                padding: 16px 20px;
+            }
+
+            .brand {
+                display: flex;
+                align-items: center;
+                text-align: left;
+                gap: 14px;
+                padding: 0 0 14px;
+            }
+
+            .brand-logo {
+                width: 75px;
+                height: 65px;
+                margin: 0;
+            }
+
+            .brand h2 {
+                font-size: 16px;
+            }
+
+            .menu-label {
+                display: none;
+            }
+
+            .menu-item {
+                margin-top: 12px;
+                padding: 11px 13px;
+            }
+
+            .topbar {
+                min-height: 70px;
+            }
+
+            .topbar h1 {
+                font-size: 18px;
+            }
+
+            main {
+                padding: 22px 14px;
+            }
+
+            .welcome h2 {
+                font-size: 21px;
+            }
+
+            .section {
+                padding: 18px 14px;
+            }
+
+            #addObligationForm {
+                grid-template-columns: 1fr;
+            }
+
+            #addObligationForm button {
+                width: 100%;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                scroll-behavior: auto !important;
+                transition: none !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="app-layout">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+
+        <div class="brand">
+            <img
+                src="{{ url_for('static', filename='images/DNSC E-Clearance Hub Logo.png') }}"
+                alt="DNSC E-Clearance Hub Logo"
+                class="brand-logo"
+            >
+
+            <div>
+                <h2>DNSC E-Clearance Hub</h2>
+                <p>Student Affairs Office</p>
+            </div>
+        </div>
+
+        <p class="menu-label">MAIN MENU</p>
+
+        <div class="menu-item">
+            <span>▦</span>
+            Student Affairs Dashboard
+        </div>
+
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main-area">
+
+        <header class="topbar">
+            <div>
+                <h1>Student Affairs Dashboard</h1>
+                <p>Student Obligations and Clearance Management</p>
+            </div>
+
+            <form method="POST" action="{{ url_for('main.logout') }}">
+                <input
+                    type="hidden"
+                    name="csrf_token"
+                    value="{{ csrf_token() }}"
+                >
+
+                <button class="logout" type="submit">
+                    Logout
+                </button>
+            </form>
+        </header>
+
+        <main>
+
+            <section class="welcome">
+                <h2>Welcome, <span>{{ session["username"] }}!</span></h2>
+
+                <p>
+                    Manage student records and monitor Student Affairs obligations.
+                </p>
+
+                <p>
+                    Office: <strong>{{ session["office"] }}</strong>
+                </p>
+
+                <div class="term-label">
+                    Academic Term:
+                    <strong id="academicTerm">{{ term }}</strong>
+                </div>
+            </section>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}
+                    <div class="message {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endwith %}
+
+            <div id="apiMessage" class="message" role="alert"></div>
+
+            <!-- Add Student Obligation -->
+            <section class="section">
+
+                <div class="section-heading">
+                    <div>
+                        <h2>Add Student Obligation</h2>
+                        <p class="section-description">
+                            Record an organization or equipment obligation for a student
+                        </p>
+                    </div>
+                </div>
+
+                <form id="addObligationForm">
+
+                    <input
+                        type="text"
+                        name="student_no"
+                        placeholder="Student Number"
+                        maxlength="30"
+                        required
+                    >
+
+                    <select name="obligation_type" required>
+                        <option value="">Select Obligation Type</option>
+                        <option value="ORGANIZATION">Organization</option>
+                        <option value="EQUIPMENT">Equipment</option>
+                    </select>
+
+                    <input
+                        type="text"
+                        name="description"
+                        placeholder="Obligation Description"
+                        maxlength="500"
+                        required
+                    >
+
+                    <button type="submit" class="primary">
+                        Add Obligation
+                    </button>
+
+                </form>
+
+            </section>
+
+            <!-- Student Records -->
+            <section class="section">
+
+                <div class="section-heading">
+                    <div>
+                        <h2>Student Records</h2>
+                        <p class="section-description">
+                            View student information and overall clearance status
+                        </p>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Student Number</th>
+                                <th>Name</th>
+                                <th>Program</th>
+                                <th>Year</th>
+                                <th>Status</th>
+                                <th>Outstanding</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="studentRecordsBody">
+                            <tr>
+                                <td colspan="7" class="empty">
+                                    Loading student records...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+            </section>
+
+            <!-- Student Affairs Obligations -->
+            <section class="section">
+
+                <div class="section-heading">
+                    <div>
+                        <h2>Student Affairs Obligations</h2>
+                        <p class="section-description">
+                            Monitor and manage recorded student obligations
+                        </p>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Student Number</th>
+                                <th>Student Name</th>
+                                <th>Type</th>
+                                <th>Description</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="obligationsBody">
+                            <tr>
+                                <td colspan="7" class="empty">
+                                    Loading obligations...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+            </section>
+
+        </main>
+
+    </div>
+
+</div>
+
+<script
+    src="{{ url_for('static', filename='js/student_affairs.js') }}"
+    defer>
+</script>
+
+</body>
+</html>

@@ -1,0 +1,641 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Registrar Dashboard | DNSC E-Clearance Hub</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        :root {
+            --primary: #176B45;
+            --primary-dark: #105437;
+            --primary-light: #EAF5EE;
+            --accent: #D5AD45;
+            --background: #F3F7F3;
+            --text: #26352D;
+            --muted: #78847C;
+            --border: #E3EAE4;
+            --white: #FFFFFF;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: var(--background);
+            color: var(--text);
+        }
+
+        .app-layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* SIDEBAR */
+
+        .sidebar {
+            width: 255px;
+            min-width: 255px;
+            background: var(--primary-dark);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            padding: 25px 18px;
+        }
+
+        .brand {
+            text-align: center;
+            padding: 8px 5px 28px;
+            border-bottom: 1px solid #ffffff25;
+        }
+
+        .brand img {
+            width: 100%;
+            max-width: 190px;
+            background: white;
+            border-radius: 12px;
+            padding: 8px;
+            display: block;
+            margin: 0 auto 15px;
+        }
+
+        .brand h2 {
+            font-size: 17px;
+            line-height: 1.4;
+        }
+
+        .brand p {
+            font-size: 11px;
+            color: #D5E7DB;
+            margin-top: 5px;
+        }
+
+        .nav-label {
+            color: #AFCDBB;
+            font-size: 11px;
+            font-weight: bold;
+            letter-spacing: 1.2px;
+            margin: 28px 10px 12px;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 13px 14px;
+            margin-bottom: 7px;
+            border-radius: 8px;
+            color: #E3F0E7;
+            text-decoration: none;
+            font-size: 14px;
+            transition: background 0.2s ease;
+        }
+
+        .nav-link:hover {
+            background: #ffffff12;
+        }
+
+        .nav-link.active {
+            background: #ffffff1c;
+            color: white;
+            border-left: 3px solid var(--accent);
+            font-weight: bold;
+        }
+
+        .nav-icon {
+            width: 20px;
+            text-align: center;
+            font-size: 17px;
+        }
+
+        .sidebar-footer {
+            margin-top: auto;
+            padding-top: 20px;
+            border-top: 1px solid #ffffff25;
+            font-size: 11px;
+            color: #C5DCCB;
+            line-height: 1.6;
+            text-align: center;
+        }
+
+        /* MAIN CONTENT */
+
+        .main-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .topbar {
+            min-height: 76px;
+            background: white;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px 35px;
+            gap: 15px;
+        }
+
+        .topbar h1 {
+            font-size: 20px;
+            color: var(--text);
+        }
+
+        .topbar p {
+            color: var(--muted);
+            font-size: 12px;
+            margin-top: 4px;
+        }
+
+        .logout-button {
+            padding: 10px 19px;
+            background: white;
+            color: var(--primary);
+            border: 1px solid var(--primary);
+            border-radius: 7px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .logout-button:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        main {
+            padding: 32px 35px;
+            max-width: 1500px;
+            margin: auto;
+        }
+
+        /* WELCOME */
+
+        .welcome {
+            margin-bottom: 27px;
+        }
+
+        .welcome h2 {
+            font-size: 25px;
+            margin-bottom: 8px;
+        }
+
+        .welcome p {
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .welcome-name {
+            color: var(--primary);
+        }
+
+        /* SUMMARY */
+
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 18px;
+            margin-bottom: 30px;
+        }
+
+        .summary-card {
+            background: white;
+            padding: 23px;
+            border: 1px solid var(--border);
+            border-top: 3px solid var(--primary);
+            border-radius: 12px;
+            box-shadow: 0 3px 12px #183c2510;
+            min-width: 0;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .summary-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 7px 18px #183c2518;
+        }
+
+        .summary-card p {
+            color: var(--muted);
+            font-size: 13px;
+            margin-bottom: 13px;
+            line-height: 1.5;
+        }
+
+        .summary-card h2 {
+            color: var(--primary);
+            font-size: 27px;
+            overflow-wrap: anywhere;
+        }
+
+        .summary-card:last-child h2 {
+            font-size: 22px;
+        }
+
+        /* EXPORT SECTION */
+
+        .export-section {
+            background: white;
+            padding: 27px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: 0 3px 12px #183c250a;
+        }
+
+        .section-heading {
+            margin-bottom: 24px;
+        }
+
+        .section-heading h2 {
+            font-size: 20px;
+            margin-bottom: 7px;
+        }
+
+        .section-description {
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .export-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 20px;
+        }
+
+        .export-card {
+            border: 1px solid var(--border);
+            border-radius: 11px;
+            padding: 24px;
+            background: white;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            min-width: 0;
+        }
+
+        .export-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 7px 18px #183c2512;
+        }
+
+        .format-icon {
+            width: 48px;
+            height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--primary-light);
+            color: var(--primary);
+            border-radius: 10px;
+            font-size: 21px;
+            font-weight: bold;
+            margin-bottom: 18px;
+        }
+
+        .format-label {
+            display: inline-block;
+            background: var(--primary-light);
+            color: var(--primary);
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 11px;
+            font-weight: bold;
+            letter-spacing: 0.5px;
+            margin-bottom: 12px;
+        }
+
+        .export-card h3 {
+            color: var(--text);
+            font-size: 19px;
+            margin-bottom: 10px;
+        }
+
+        .export-card p {
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.6;
+            margin-bottom: 22px;
+            flex: 1;
+        }
+
+        .export-button {
+            display: inline-block;
+            background: var(--primary);
+            color: white;
+            text-decoration: none;
+            padding: 11px 17px;
+            border-radius: 7px;
+            font-size: 13px;
+            font-weight: bold;
+            transition: background 0.2s ease, transform 0.2s ease;
+        }
+
+        .export-button:hover {
+            background: var(--primary-dark);
+            transform: translateY(-1px);
+        }
+
+        .export-button:focus-visible,
+        .logout-button:focus-visible {
+            outline: 3px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        /* RESPONSIVE */
+
+        @media (max-width: 1100px) {
+            .export-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            main {
+                padding: 25px 22px;
+            }
+        }
+
+        @media (max-width: 750px) {
+            .app-layout {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                min-width: 0;
+                padding: 15px;
+            }
+
+            .brand {
+                display: flex;
+                align-items: center;
+                text-align: left;
+                gap: 13px;
+                padding: 5px;
+            }
+
+            .brand img {
+                width: 75px;
+                margin: 0;
+            }
+
+            .brand h2 {
+                font-size: 15px;
+            }
+
+            .nav-label {
+                margin-top: 15px;
+            }
+
+            .sidebar-footer {
+                display: none;
+            }
+
+            .topbar {
+                padding: 15px 20px;
+            }
+        }
+
+        @media (max-width: 550px) {
+            main {
+                padding: 20px 13px;
+            }
+
+            .topbar {
+                padding: 15px;
+            }
+
+            .topbar h1 {
+                font-size: 16px;
+            }
+
+            .summary {
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }
+
+            .summary-card {
+                padding: 18px;
+            }
+
+            .export-section {
+                padding: 17px;
+            }
+
+            .export-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .export-card {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="app-layout">
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+
+            <div class="brand">
+
+                <img
+                    src="{{ url_for('static', filename='images/DNSC E-Clearance Hub Logo.png') }}"
+                    alt="DNSC E-Clearance Hub Logo"
+                >
+
+                <div>
+                    <h2>DNSC E-Clearance Hub</h2>
+                    <p>Registrar Office Portal</p>
+                </div>
+
+            </div>
+
+            <p class="nav-label">MAIN MENU</p>
+
+            <nav>
+                <a
+                    href="{{ url_for('main.registrar_dashboard') }}"
+                    class="nav-link active"
+                >
+                    <span class="nav-icon">▦</span>
+                    Registrar Dashboard
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                Davao del Norte State College<br>
+                Electronic Student Clearance Management System
+            </div>
+
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <div class="main-content">
+
+            <header class="topbar">
+
+                <div>
+                    <h1>Registrar Dashboard</h1>
+                    <p>Student Masterlist and Export Management</p>
+                </div>
+
+                <form method="POST" action="{{ url_for('main.logout') }}">
+                    <input
+                        type="hidden"
+                        name="csrf_token"
+                        value="{{ csrf_token() }}"
+                    >
+
+                    <button type="submit" class="logout-button">
+                        Logout
+                    </button>
+                </form>
+
+            </header>
+
+            <main>
+
+                <!-- WELCOME SECTION -->
+                <section class="welcome">
+
+                    <h2>
+                        Welcome,
+                        <span class="welcome-name">{{ session["username"] }}</span>!
+                    </h2>
+
+                    <p>
+                        Manage student masterlist exports and Registrar reports.
+                    </p>
+
+                </section>
+
+                <!-- SUMMARY CARDS -->
+                <section class="summary">
+
+                    <div class="summary-card">
+                        <p>Available Export Formats</p>
+                        <h2>3</h2>
+                    </div>
+
+                    <div class="summary-card">
+                        <p>Student Records</p>
+                        <h2>{{ total_students }}</h2>
+                    </div>
+
+                    <div class="summary-card">
+                        <p>Assigned Office</p>
+                        <h2>REGISTRAR</h2>
+                    </div>
+
+                </section>
+
+                <!-- EXPORT SECTION -->
+                <section class="export-section">
+
+                    <div class="section-heading">
+
+                        <h2>Student Masterlist Exports</h2>
+
+                        <p class="section-description">
+                            Download student records using your preferred file format.
+                            Choose an export option below.
+                        </p>
+
+                    </div>
+
+                    <div class="export-grid">
+
+                        <!-- CSV -->
+                        <div class="export-card">
+
+                            <div class="format-icon">▤</div>
+
+                            <span class="format-label">CSV FORMAT</span>
+
+                            <h3>CSV Export</h3>
+
+                            <p>
+                                Download student records in CSV format,
+                                suitable for spreadsheets and data processing.
+                            </p>
+
+                            <a
+                                href="{{ url_for('main.export_registrar_csv') }}"
+                                class="export-button"
+                            >
+                                Download CSV
+                            </a>
+
+                        </div>
+
+                        <!-- JSON -->
+                        <div class="export-card">
+
+                            <div class="format-icon">{ }</div>
+
+                            <span class="format-label">JSON FORMAT</span>
+
+                            <h3>JSON Export</h3>
+
+                            <p>
+                                Download structured student records in
+                                JSON format for system integration.
+                            </p>
+
+                            <a
+                                href="{{ url_for('main.export_registrar_json') }}"
+                                class="export-button"
+                            >
+                                Download JSON
+                            </a>
+
+                        </div>
+
+                        <!-- XML -->
+                        <div class="export-card">
+
+                            <div class="format-icon">&lt;/&gt;</div>
+
+                            <span class="format-label">XML FORMAT</span>
+
+                            <h3>XML Export</h3>
+
+                            <p>
+                                Download student records in XML format
+                                for structured data exchange.
+                            </p>
+
+                            <a
+                                href="{{ url_for('main.export_registrar_xml') }}"
+                                class="export-button"
+                            >
+                                Download XML
+                            </a>
+
+                        </div>
+
+                    </div>
+
+                </section>
+
+            </main>
+
+        </div>
+
+    </div>
+
+</body>
+</html>
