@@ -9,6 +9,13 @@ from flask_wtf.csrf import generate_csrf
 from database.db import get_connection
 from database.import_data import ACTIVE_CLEARANCE_TERM
 
+from app.services.qr_service import (
+    QRTokenError,
+    issue_qr_token,
+    verify_qr_token,
+    generate_qr_image,
+)
+
 from app.services.student_affairs_service import (
     get_student_affairs_records,
     get_student_affairs_obligations,
@@ -271,6 +278,91 @@ def get_all_clearance():
 
     finally:
         connection.close()
+
+
+
+# ==========================================
+# ISSUE STUDENT CLEARANCE QR
+# ADMIN OR THE STUDENT THEMSELVES
+# ==========================================
+
+@api.route("/clearance/<student_no>/qr", methods=["POST"])
+@api_login_required
+def issue_clearance_qr(student_no):
+
+    query_error = reject_query_parameters()
+
+    if query_error:
+        return query_error
+
+    if not validate_student_no(student_no):
+        return jsonify({
+            "error": "Invalid student number."
+        }), 400
+
+    role = session.get("role")
+
+    if role == "STUDENT":
+        if session.get("student_no") != student_no:
+            return jsonify({
+                "error": "You can only generate your own clearance QR."
+            }), 403
+
+    elif role != "ADMIN":
+        return jsonify({
+            "error": "You do not have permission."
+        }), 403
+
+    connection = get_connection()
+
+    try:
+        cursor = connection.cursor()
+
+        cursor.execute("""
+            SELECT id
+            FROM clearance_records
+            WHERE student_no = ?
+              AND term = ?
+        """, (student_no, ACTIVE_CLEARANCE_TERM))
+
+        record = cursor.fetchone()
+
+    finally:
+        connection.close()
+
+    if record is None:
+        return jsonify({
+            "error": "No clearance record was found for the active term."
+        }), 404
+
+    try:
+        issued = issue_qr_token(
+            clearance_record_id=record[0],
+            issued_by=session["user_id"]
+        )
+
+        qr_image = generate_qr_image(issued["token"])
+
+        return jsonify({
+            "message": "Clearance QR generated successfully.",
+            "qr_image": qr_image,
+            "issued_at": issued["issued_at"],
+            "expires_at": issued["expires_at"]
+        }), 201
+
+    except QRTokenError as error:
+        return jsonify({
+            "error": str(error)
+        }), 409
+
+    except Exception:
+        current_app.logger.exception(
+            "Unexpected error while issuing a clearance QR."
+        )
+
+        return jsonify({
+            "error": "Unable to generate the clearance QR at this time."
+        }), 500
 
 
 # ==========================================
@@ -872,4 +964,76 @@ def create_accounting_payment(record_id):
 
         return jsonify({
             "error": "Unable to record payment."
+        }), 500
+
+
+# ==========================================
+# VERIFY STUDENT CLEARANCE QR
+# ADMIN AND AUTHORIZED OFFICE STAFF
+# ==========================================
+
+@api.route("/clearance/qr/verify", methods=["POST"])
+@api_login_required
+def verify_clearance_qr():
+
+    query_error = reject_query_parameters()
+
+    if query_error:
+        return query_error
+
+    allowed_roles = {
+        "LIBRARY",
+        "ACCOUNTING",
+        "REGISTRAR",
+        "STUDENT_AFFAIRS"
+    }
+
+    if (
+        session.get("role") != "ADMIN"
+        and not (
+            session.get("role") == "STAFF"
+            and session.get("office") in allowed_roles
+        )
+    ):
+        return jsonify({
+            "error": "You do not have permission to verify clearance QR codes."
+        }), 403
+
+    payload, error = read_json_object(
+        allowed_fields={"token"},
+        required_fields={"token"}
+    )
+
+    if error:
+        return error
+
+    token = payload["token"]
+
+    if (
+        not isinstance(token, str)
+        or not token.strip()
+        or len(token) > 4096
+    ):
+        return jsonify({
+            "error": "A valid QR token is required."
+        }), 400
+
+    try:
+        result = verify_qr_token(token.strip())
+
+        return jsonify(result), 200
+
+    except QRTokenError as error:
+        return jsonify({
+            "valid": False,
+            "error": str(error)
+        }), 409
+
+    except Exception:
+        current_app.logger.exception(
+            "Unexpected error while verifying a clearance QR."
+        )
+
+        return jsonify({
+            "error": "Unable to verify the clearance QR at this time."
         }), 500

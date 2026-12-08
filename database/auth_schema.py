@@ -29,6 +29,12 @@ def create_auth_table():
                 is_active INTEGER NOT NULL DEFAULT 1
                     CHECK (is_active IN (0, 1)),
 
+                must_change_password INTEGER NOT NULL DEFAULT 0
+                    CHECK (must_change_password IN (0, 1)),
+
+                session_version INTEGER NOT NULL DEFAULT 0
+                    CHECK (session_version >= 0),
+
                 created_at TEXT DEFAULT CURRENT_TIMESTAMP,
 
                 FOREIGN KEY (student_no)

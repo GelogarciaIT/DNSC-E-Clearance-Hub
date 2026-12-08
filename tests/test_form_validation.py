@@ -32,6 +32,7 @@ class FormValidationTestCase(unittest.TestCase):
             session["username"] = "test_staff"
             session["role"] = "STAFF"
             session["office"] = "STUDENT_AFFAIRS"
+            session["session_version"] = 0
 
     def test_form_helper_allows_expected_fields(self):
         with self.app.test_request_context(

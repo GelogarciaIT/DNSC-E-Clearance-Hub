@@ -1,9 +1,10 @@
 
 from .db import get_connection
+from .clearance_engine import determine_overall_status
 
 
 def get_clearance_details(student_no, term):
-    """Retrieve clearance statuses and explain their reasons."""
+    """Retrieve current clearance statuses and explain their reasons."""
 
     connection = get_connection()
 
@@ -22,13 +23,9 @@ def get_clearance_details(student_no, term):
 
         student_no, first_name, last_name, student_status = student
 
-        # 2. Get generated clearance record
+        # 2. Confirm that a clearance record exists
         clearance = cursor.execute("""
-            SELECT
-                library_status,
-                accounting_status,
-                student_affairs_status,
-                overall_status
+            SELECT id
             FROM clearance_records
             WHERE student_no = ? AND term = ?
         """, (student_no, term)).fetchone()
@@ -36,12 +33,67 @@ def get_clearance_details(student_no, term):
         if clearance is None:
             return None
 
-        (
+        # 3. Get CURRENT Library status
+        library = cursor.execute("""
+            SELECT
+                clearance_status,
+                unreturned_books,
+                unpaid_fines
+            FROM library_records
+            WHERE student_no = ? AND term = ?
+        """, (student_no, term)).fetchone()
+
+        library_status = library[0] if library else "PENDING"
+
+        # 4. Get CURRENT Accounting status
+        accounting = cursor.execute("""
+            SELECT balance
+            FROM accounting_records
+            WHERE student_no = ? AND term = ?
+        """, (student_no, term)).fetchone()
+
+        if accounting is None:
+            accounting_status = "PENDING"
+        elif float(accounting[0]) > 0:
+            accounting_status = "HOLD"
+        else:
+            accounting_status = "CLEARED"
+
+        # 5. Get CURRENT Student Affairs status
+        affairs_clearance = cursor.execute("""
+            SELECT clearance_status
+            FROM student_affairs_clearances
+            WHERE student_no = ? AND term = ?
+        """, (student_no, term)).fetchone()
+
+        affairs_records = cursor.execute("""
+            SELECT obligation_type, description
+            FROM student_affairs_records
+            WHERE student_no = ?
+              AND term = ?
+              AND status = 'OUTSTANDING'
+        """, (student_no, term)).fetchall()
+
+        if affairs_records:
+            student_affairs_status = "HOLD"
+        elif affairs_clearance is None:
+            student_affairs_status = "PENDING"
+        else:
+            student_affairs_status = affairs_clearance[0]
+
+        # 6. Handle LOA students
+        if student_status == "LOA":
+            library_status = "NOT_APPLICABLE"
+            accounting_status = "NOT_APPLICABLE"
+            student_affairs_status = "NOT_APPLICABLE"
+
+        # 7. Calculate CURRENT overall status
+        overall_status = determine_overall_status(
+            student_status,
             library_status,
             accounting_status,
-            student_affairs_status,
-            overall_status
-        ) = clearance
+            student_affairs_status
+        )
 
         reasons = {
             "library": [],
@@ -50,13 +102,7 @@ def get_clearance_details(student_no, term):
             "overall": []
         }
 
-        # 3. Explain Library status
-        library = cursor.execute("""
-            SELECT unreturned_books, unpaid_fines
-            FROM library_records
-            WHERE student_no = ? AND term = ?
-        """, (student_no, term)).fetchone()
-
+        # 8. Explain Library status
         if student_status == "LOA":
             reasons["library"].append(
                 "Active Library clearance is not applicable while the student is on LOA."
@@ -68,7 +114,7 @@ def get_clearance_details(student_no, term):
             )
 
         else:
-            books, fines = library
+            _, books, fines = library
 
             if books > 0:
                 reasons["library"].append(
@@ -80,18 +126,22 @@ def get_clearance_details(student_no, term):
                     f"Unpaid Library fines: PHP {fines:.2f}."
                 )
 
-            if books == 0 and fines == 0:
+            if library_status == "HOLD" and books == 0 and fines == 0:
+                reasons["library"].append(
+                    "Library has placed a clearance hold."
+                )
+
+            if library_status == "CLEARED" and books == 0 and fines == 0:
                 reasons["library"].append(
                     "No outstanding Library obligations."
                 )
 
-        # 4. Explain Accounting status
-        accounting = cursor.execute("""
-            SELECT balance
-            FROM accounting_records
-            WHERE student_no = ? AND term = ?
-        """, (student_no, term)).fetchone()
+            if library_status == "PENDING":
+                reasons["library"].append(
+                    "Library clearance is pending."
+                )
 
+        # 9. Explain Accounting status
         if student_status == "LOA":
             reasons["accounting"].append(
                 "Active Accounting clearance is not applicable while the student is on LOA."
@@ -102,7 +152,7 @@ def get_clearance_details(student_no, term):
                 "Accounting record is currently unavailable."
             )
 
-        elif accounting[0] > 0:
+        elif float(accounting[0]) > 0:
             reasons["accounting"].append(
                 f"Outstanding Accounting balance: PHP {accounting[0]:.2f}."
             )
@@ -112,15 +162,7 @@ def get_clearance_details(student_no, term):
                 "No outstanding Accounting balance."
             )
 
-        # 5. Explain Student Affairs status
-        affairs_records = cursor.execute("""
-            SELECT obligation_type, description
-            FROM student_affairs_records
-            WHERE student_no = ?
-            AND term = ?
-            AND status = 'OUTSTANDING'
-        """, (student_no, term)).fetchall()
-
+        # 10. Explain Student Affairs status
         if student_status == "LOA":
             reasons["student_affairs"].append(
                 "Active Student Affairs clearance is not applicable while the student is on LOA."
@@ -147,7 +189,7 @@ def get_clearance_details(student_no, term):
                 "No outstanding Student Affairs obligations."
             )
 
-        # 6. Explain overall clearance
+        # 11. Explain overall clearance
         if student_status == "LOA":
             reasons["overall"].append(
                 "Student is on Leave of Absence. Active clearance is not applicable."

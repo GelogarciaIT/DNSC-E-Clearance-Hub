@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Account Management | DNSC E-Clearance Hub</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        :root {
+            --primary: #176B45;
+            --primary-dark: #105437;
+            --background: #F3F7F3;
+            --text: #26352D;
+            --muted: #78847C;
+            --border: #E3EAE4;
+            --white: #FFFFFF;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: var(--background);
+            color: var(--text);
+        }
+
+        .page {
+            max-width: 1500px;
+            margin: auto;
+            padding: 35px;
+        }
+
+        .page-header {
+            margin-bottom: 25px;
+        }
+
+        .page-header h1 {
+            font-size: 25px;
+            margin-bottom: 8px;
+        }
+
+        .page-header p {
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .summary {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+
+        .summary-card {
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 20px;
+            min-width: 180px;
+        }
+
+        .summary-card p {
+            color: var(--muted);
+            font-size: 12px;
+            margin-bottom: 8px;
+        }
+
+        .summary-card h2 {
+            color: var(--primary);
+            font-size: 25px;
+        }
+
+        .table-container {
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 750px;
+        }
+
+        th,
+        td {
+            padding: 15px 18px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+            font-size: 13px;
+        }
+
+        th {
+            background: #F7FAF7;
+            color: var(--muted);
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 5px 9px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .active {
+            background: #E5F4EA;
+            color: #176B45;
+        }
+
+        .inactive {
+            background: #FCEAEA;
+            color: #A33A3A;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 35px;
+            color: var(--muted);
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-bottom: 20px;
+            color: var(--primary);
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .back-link:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 600px) {
+            .page {
+                padding: 20px 14px;
+            }
+
+            .summary-card {
+                flex: 1;
+            }
+        }
+
+
+        .create-account {
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 25px;
+        }
+
+        .create-account h2 {
+            font-size: 18px;
+            margin-bottom: 7px;
+        }
+
+        .create-account>p {
+            color: var(--muted);
+            font-size: 13px;
+            margin-bottom: 22px;
+        }
+
+        .create-account form {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .form-group label {
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 11px 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 13px;
+            background: #FFFFFF;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .create-account button {
+            grid-column: 1 / -1;
+            justify-self: start;
+            padding: 11px 22px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .create-account button:hover {
+            background: var(--primary-dark);
+        }
+
+        @media (max-width: 600px) {
+            .create-account form {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .action-button {
+            padding: 8px 12px;
+            background: #F0F5F1;
+            color: var(--primary);
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            font-size: 11px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .action-button:hover {
+            background: #E2EEE5;
+        }
+
+        td form {
+            display: inline;
+        }
+
+        .deactivate-button {
+            background: #FCEAEA;
+            color: #A33A3A;
+            border-color: #F2D3D3;
+        }
+
+        .deactivate-button:hover {
+            background: #F6DCDC;
+        }
+    </style>
+</head>
+
+{% if temporary_credentials %}
+<section class="create-account">
+    <h2>Account Credentials Generated</h2>
+    <p>Provide these temporary credentials securely to the account owner.</p>
+
+    <p><strong>Username:</strong>
+        {{ temporary_credentials.username }}
+    </p>
+
+    <p><strong>Temporary Password:</strong></p>
+    <p>
+        <code>{{ temporary_credentials.temporary_password }}</code>
+    </p>
+
+    <p><strong>Role:</strong>
+        {{ temporary_credentials.role }}
+    </p>
+
+    <p> The user must change this password after logging in.</p>
+</section>
+{% endif %}
+
+<body>
+
+    <main class="page">
+
+        <a href="{{ url_for('main.dashboard') }}" class="back-link">
+            ← Back to Dashboard
+        </a>
+
+        <header class="page-header">
+            <h1>Account Management</h1>
+            <p>Manage student and staff accounts in the E-Clearance Hub.</p>
+        </header>
+
+        <section class="summary">
+
+            <div class="summary-card">
+                <p>Total Accounts</p>
+                <h2>{{ accounts|length }}</h2>
+            </div>
+
+            <div class="summary-card">
+                <p>Active Accounts</p>
+                <h2>
+                    {{ accounts|selectattr('is_active', 'equalto', 1)|list|length }}
+                </h2>
+            </div>
+
+            <div class="summary-card">
+                <p>Inactive Accounts</p>
+                <h2>
+                    {{ accounts|selectattr('is_active', 'equalto', 0)|list|length }}
+                </h2>
+            </div>
+
+        </section>
+
+        <!-- CREATE ACCOUNT -->
+        <section class="create-account">
+
+            <h2>Create New Account</h2>
+            <p>Create a student or staff account with a temporary password.</p>
+
+            <form method="POST" action="{{ url_for('main.create_managed_account') }}">
+
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" name="username" maxlength="80" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="role">Account Role</label>
+                    <select id="role" name="role" required>
+                        <option value="">Select role</option>
+                        <option value="STUDENT">Student</option>
+                        <option value="STAFF">Staff</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="student_no">Student Number</label>
+                    <input type="text" id="student_no" name="student_no">
+                </div>
+
+                <div class="form-group">
+                    <label for="office">Staff Office</label>
+                    <select id="office" name="office">
+                        <option value="">Select office</option>
+                        <option value="LIBRARY">Library</option>
+                        <option value="ACCOUNTING">Accounting</option>
+                        <option value="REGISTRAR">Registrar</option>
+                        <option value="STUDENT_AFFAIRS">Student Affairs</option>
+                    </select>
+                </div>
+
+                <button type="submit">Create Account</button>
+
+            </form>
+
+        </section>
+
+        <section class="table-container">
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Username</th>
+                        <th>Role</th>
+                        <th>Student Number</th>
+                        <th>Office</th>
+                        <th>Account Status</th>
+                        <th>Password Status</th>
+                        <th>Date Created</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for account in accounts %}
+                    <tr>
+                        <td>{{ account.username }}</td>
+                        <td>{{ account.role }}</td>
+                        <td>{{ account.student_no or '—' }}</td>
+                        <td>{{ account.office or '—' }}</td>
+
+                        <td>
+                            {% if account.is_active %}
+                            <span class="status active">Active</span>
+                            {% else %}
+                            <span class="status inactive">Inactive</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if account.must_change_password %}
+                            Change Required
+                            {% else %}
+                            Updated
+                            {% endif %}
+                        </td>
+
+                        <td>{{ account.created_at }}</td>
+
+                        <td>
+                            {% if account.is_active %}
+                            <form method="POST"
+                                action="{{ url_for('main.reset_managed_account_password', target_user_id=account.id) }}"
+                                onsubmit="return confirm('Reset this account password?');">
+
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                                <button type="submit" class="action-button">
+                                    Reset Password
+                                </button>
+                            </form>
+
+                            <form method="POST"
+                                action="{{ url_for('main.update_managed_account_status', target_user_id=account.id) }}"
+                                onsubmit="return confirm('Change this account status?');">
+
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                                {% if account.is_active %}
+                                <input type="hidden" name="is_active" value="0">
+                                <button type="submit" class="action-button deactivate-button">
+                                    Deactivate
+                                </button>
+                                {% else %}
+                                <input type="hidden" name="is_active" value="1">
+                                <button type="submit" class="action-button">
+                                    Activate
+                                </button>
+                                {% endif %}
+                            </form>
+                            {% else %}
+                            —
+                            {% endif %}
+                        </td>
+                    </tr>
+
+                    {% else %}
+                    <tr>
+                        <td colspan="8" class="empty-state">
+                            No accounts found.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+        </section>
+
+    </main>
+
+
+
+    <script>
+        const roleSelect = document.getElementById("role");
+        const studentNoInput = document.getElementById("student_no");
+        const officeSelect = document.getElementById("office");
+
+        function updateRoleFields() {
+
+            const role = roleSelect.value;
+
+            studentNoInput.required = role === "STUDENT";
+            studentNoInput.disabled = role !== "STUDENT";
+
+            officeSelect.required = role === "STAFF";
+            officeSelect.disabled = role !== "STAFF";
+
+            if (role !== "STUDENT") {
+                studentNoInput.value = "";
+            }
+
+            if (role !== "STAFF") {
+                officeSelect.value = "";
+            }
+        }
+
+        roleSelect.addEventListener("change", updateRoleFields);
+
+        updateRoleFields();
+    </script>
+
+</body>
+
+</html>

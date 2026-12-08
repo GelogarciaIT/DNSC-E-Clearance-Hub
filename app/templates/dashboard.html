@@ -578,11 +578,11 @@
         <aside class="sidebar">
 
             <div class="brand">
-                <img src="{{ url_for('static', filename='images/DNSC E-Clearance Hub Logo.png') }}"
+                <img src="{{ url_for('static', filename='images/clearance-logo.png') }}"
                     alt="DNSC E-Clearance Hub Logo">
 
                 <div>
-                    <h2>DNSC E-Clearance Hub</h2>
+                    <h2>E-Clearance Hub</h2>
                     <p>Student Clearance System</p>
                 </div>
             </div>
@@ -593,6 +593,11 @@
                 <a href="{{ url_for('main.dashboard') }}" class="nav-link active">
                     <span class="nav-icon">▦</span>
                     Dashboard
+                </a>
+
+                <a href="{{ url_for('main.account_management') }}" class="nav-link">
+                    <span class="nav-icon">👥</span>
+                    Account Management
                 </a>
             </nav>
 

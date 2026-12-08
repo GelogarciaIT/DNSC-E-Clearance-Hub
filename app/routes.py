@@ -26,12 +26,13 @@ from flask import (
 from database.db import get_connection
 from database.clearance_reasons import get_clearance_details
 from database.import_data import ACTIVE_CLEARANCE_TERM
-from app.services.auth_service import authenticate_user
+from app.services.auth_service import (
+    authenticate_user,
+    verify_password,
+    change_password as change_password_service
+)
 
-
-
-
-
+from app.services import account_management_service
 
 main = Blueprint("main", __name__)
 
@@ -96,12 +97,45 @@ def office_required(required_office):
     return decorator
 
 
+def clearance_verification_required(view_function):
+
+    @wraps(view_function)
+    def wrapped_view(*args, **kwargs):
+
+        if "user_id" not in session:
+            return redirect(url_for("main.login"))
+
+        if session.get("role") == "ADMIN":
+            return view_function(*args, **kwargs)
+
+        allowed_offices = {
+            "LIBRARY",
+            "ACCOUNTING",
+            "REGISTRAR",
+            "STUDENT_AFFAIRS"
+        }
+
+        if (
+            session.get("role") == "STAFF"
+            and session.get("office") in allowed_offices
+        ):
+            return view_function(*args, **kwargs)
+
+        return "Access denied: You do not have permission.", 403
+
+    return wrapped_view
+
+
 
 
 @main.route("/login", methods=["GET", "POST"])
 def login():
 
     if "user_id" in session:
+
+        if session.get("must_change_password"):
+            return redirect(url_for("main.change_password"))
+
         if session.get("role") == "ADMIN":
             return redirect(url_for("main.dashboard"))
 
@@ -141,6 +175,8 @@ def login():
         session["role"] = user["role"]
         session["student_no"] = user["student_no"]
         session["office"] = user["office"]
+        session["session_version"] = user["session_version"]
+        session["must_change_password"] = user["must_change_password"]
 
         flash("Login successful!", "success")
 
@@ -159,6 +195,115 @@ def login():
             )
 
     return render_template("login.html")
+
+
+
+@main.route("/change-password", methods=["GET", "POST"])
+@login_required
+def change_password():
+
+    if not session.get("must_change_password"):
+        return redirect(url_for("main.login"))
+
+    if request.method == "POST":
+
+        if has_unexpected_form_fields({
+            "current_password",
+            "new_password",
+            "confirm_password"
+        }):
+            flash("Unexpected form fields submitted.", "error")
+            return render_template("change_password.html")
+
+        current_password = request.form.get(
+            "current_password", ""
+        )
+
+        new_password = request.form.get(
+            "new_password", ""
+        )
+
+        confirm_password = request.form.get(
+            "confirm_password", ""
+        )
+
+        if not current_password or not new_password or not confirm_password:
+            flash("All password fields are required.", "error")
+            return render_template("change_password.html")
+
+        if len(new_password) < 12:
+            flash(
+                "Your new password must contain at least 12 characters.",
+                "error"
+            )
+            return render_template("change_password.html")
+
+        if new_password != confirm_password:
+            flash("New passwords do not match.", "error")
+            return render_template("change_password.html")
+
+        connection = get_connection()
+
+        try:
+            cursor = connection.cursor()
+
+            cursor.execute("""
+                SELECT password_hash
+                FROM users
+                WHERE id = ?
+                  AND is_active = 1
+            """, (session["user_id"],))
+
+            account = cursor.fetchone()
+
+        finally:
+            connection.close()
+
+        if account is None:
+            session.clear()
+            flash("Your account is inactive or unavailable.", "error")
+            return redirect(url_for("main.login"))
+
+        if not verify_password(account[0], current_password):
+            flash("Your current password is incorrect.", "error")
+            return render_template("change_password.html")
+
+        if verify_password(account[0], new_password):
+            flash(
+                "Your new password must be different from your current password.",
+                "error"
+            )
+            return render_template("change_password.html")
+
+        updated = change_password_service(
+            session["user_id"],
+            new_password
+        )
+
+        if not updated:
+            flash("Password could not be changed. Please try again.", "error")
+            return render_template("change_password.html")
+
+        session["must_change_password"] = False
+
+        flash("Your password has been changed successfully.", "success")
+
+        if session.get("role") == "ADMIN":
+            return redirect(url_for("main.dashboard"))
+
+        elif session.get("role") == "STAFF":
+            return redirect(url_for("main.staff_dashboard"))
+
+        elif session.get("role") == "STUDENT":
+            return redirect(
+                url_for(
+                    "main.student_details",
+                    student_no=session.get("student_no")
+                )
+            )
+
+    return render_template("change_password.html")
+
 
 
 
@@ -318,6 +463,12 @@ def student_affairs_review(student_no):
     return redirect(url_for("main.student_affairs_dashboard"))
 
 
+@main.route("/clearance/verify")
+@clearance_verification_required
+def clearance_verify():
+    return render_template("clearance_verify.html")
+
+
 
 @main.route("/")
 def home():
@@ -379,6 +530,17 @@ def student_clearance(student_no):
 
     return jsonify(result), 200
 
+
+@main.route("/admin/accounts")
+@role_required("ADMIN")
+def account_management():
+
+    accounts = account_management_service.list_accounts()
+
+    return render_template(
+        "account_management.html",
+        accounts=accounts
+    )
 
 
 @main.route("/dashboard")
@@ -525,3 +687,117 @@ def export_registrar_xml():
                 "attachment; filename=registrar_students.xml"
         }
     )
+
+
+# ==========================================
+# ACCOUNT MANAGEMENT ROUTES
+# ==========================================
+
+@main.route("/admin/accounts/create", methods=["POST"])
+@role_required("ADMIN")
+def create_managed_account():
+
+    if has_unexpected_form_fields({
+        "username",
+        "role",
+        "student_no",
+        "office"
+    }):
+        flash("Unexpected form fields submitted.", "error")
+        return redirect(url_for("main.account_management"))
+
+    actor = {
+        "id": session.get("user_id"),
+        "username": session.get("username")
+    }
+
+    try:
+        result = account_management_service.create_account(
+            actor=actor,
+            username=request.form.get("username", ""),
+            role=request.form.get("role", ""),
+            student_no=request.form.get("student_no", ""),
+            office=request.form.get("office", "")
+        )
+
+        return render_template(
+            "account_management.html",
+            accounts=account_management_service.list_accounts(),
+            temporary_credentials=result
+        )
+
+    except ValueError as error:
+        flash(str(error), "error")
+
+    return redirect(url_for("main.account_management"))
+
+
+@main.route(
+    "/admin/accounts/<int:target_user_id>/reset-password",
+    methods=["POST"]
+)
+@role_required("ADMIN")
+def reset_managed_account_password(target_user_id):
+
+    if has_unexpected_form_fields(set()):
+        flash("Unexpected form fields submitted.", "error")
+        return redirect(url_for("main.account_management"))
+
+    actor = {
+        "id": session.get("user_id"),
+        "username": session.get("username")
+    }
+
+    try:
+        result = account_management_service.reset_password(
+            actor=actor,
+            target_user_id=target_user_id
+        )
+
+        return render_template(
+            "account_management.html",
+            accounts=account_management_service.list_accounts(),
+            temporary_credentials=result
+        )
+
+    except ValueError as error:
+        flash(str(error), "error")
+
+    return redirect(url_for("main.account_management"))
+
+
+@main.route(
+    "/admin/accounts/<int:target_user_id>/status",
+    methods=["POST"]
+)
+@role_required("ADMIN")
+def update_managed_account_status(target_user_id):
+
+    if has_unexpected_form_fields({"is_active"}):
+        flash("Unexpected form fields submitted.", "error")
+        return redirect(url_for("main.account_management"))
+
+    status_value = request.form.get("is_active", "")
+
+    if status_value not in ("0", "1"):
+        flash("Invalid account status.", "error")
+        return redirect(url_for("main.account_management"))
+
+    actor = {
+        "id": session.get("user_id"),
+        "username": session.get("username")
+    }
+
+    try:
+        account_management_service.set_account_status(
+            actor=actor,
+            target_user_id=target_user_id,
+            is_active=(status_value == "1")
+        )
+
+        flash("Account status updated successfully.", "success")
+
+    except ValueError as error:
+        flash(str(error), "error")
+
+    return redirect(url_for("main.account_management"))

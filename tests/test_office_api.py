@@ -20,12 +20,14 @@ class OfficeAPITestCase(unittest.TestCase):
 
         self.client = self.app.test_client()
 
-    def login_as(self, role, office=None):
+    def login_as(self, role, office=None, student_no=None):
         with self.client.session_transaction() as session:
             session["user_id"] = 1
             session["username"] = "test_user"
             session["role"] = role
             session["office"] = office
+            session["student_no"] = student_no
+            session["session_version"] = 0
 
     def test_library_requires_login(self):
         response = self.client.get("/api/library/records")
@@ -358,6 +360,129 @@ class OfficeAPITestCase(unittest.TestCase):
             self.assertEqual(response.status_code, 404)
 
             mock_review.assert_not_called()
+
+
+    def test_qr_issuance_requires_login(self):
+        response = self.client.post(
+            "/api/clearance/2026-12345/qr"
+        )
+
+        self.assertEqual(response.status_code, 401)
+
+    def test_student_cannot_issue_another_students_qr(self):
+        self.login_as(
+            "STUDENT",
+            student_no="2026-12345"
+        )
+
+        response = self.client.post(
+            "/api/clearance/2026-99999/qr"
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_staff_cannot_issue_clearance_qr(self):
+        self.login_as("STAFF", "LIBRARY")
+
+        response = self.client.post(
+            "/api/clearance/2026-12345/qr"
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_student_can_issue_own_clearance_qr(self):
+        self.login_as(
+            "STUDENT",
+            student_no="2026-12345"
+        )
+
+        with patch(
+            "app.api_routes.get_connection"
+        ) as mock_connection, patch(
+            "app.api_routes.issue_qr_token",
+            return_value={
+                "token": "TEST-ONLY-TOKEN",
+                "issued_at": "2026-11-30T10:00:00+00:00",
+                "expires_at": "2026-12-07T10:00:00+00:00"
+            }
+        ) as mock_issue, patch(
+            "app.api_routes.generate_qr_image",
+            return_value="data:image/png;base64,TEST"
+        ):
+
+            mock_connection.return_value.cursor.return_value.fetchone.return_value = (1,)
+
+            response = self.client.post(
+                "/api/clearance/2026-12345/qr"
+            )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertTrue(response.json["qr_image"].startswith(
+            "data:image/png;base64,"
+        ))
+
+        mock_issue.assert_called_once_with(
+            clearance_record_id=1,
+            issued_by=1
+        )
+
+
+    def test_qr_verification_requires_login(self):
+        response = self.client.post(
+            "/api/clearance/qr/verify",
+            json={"token": "TEST-TOKEN"}
+        )
+
+        self.assertEqual(response.status_code, 401)
+
+    def test_student_cannot_verify_clearance_qr(self):
+        self.login_as(
+            "STUDENT",
+            student_no="2026-12345"
+        )
+
+        response = self.client.post(
+            "/api/clearance/qr/verify",
+            json={"token": "TEST-TOKEN"}
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_library_staff_can_verify_clearance_qr(self):
+        self.login_as("STAFF", "LIBRARY")
+
+        with patch(
+            "app.api_routes.verify_qr_token",
+            return_value={
+                "valid": True,
+                "student_name": "Test Student",
+                "student_no": "******2345",
+                "term": "2026-2027",
+                "library_status": "CLEARED",
+                "accounting_status": "CLEARED",
+                "student_affairs_status": "CLEARED",
+                "overall_status": "CLEARED"
+            }
+        ) as mock_verify:
+
+            response = self.client.post(
+                "/api/clearance/qr/verify",
+                json={"token": "TEST-TOKEN"}
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json["valid"])
+        mock_verify.assert_called_once_with("TEST-TOKEN")
+
+    def test_qr_verification_rejects_missing_token(self):
+        self.login_as("STAFF", "REGISTRAR")
+
+        response = self.client.post(
+            "/api/clearance/qr/verify",
+            json={}
+        )
+
+        self.assertEqual(response.status_code, 400)
 
 
 if __name__ == "__main__":

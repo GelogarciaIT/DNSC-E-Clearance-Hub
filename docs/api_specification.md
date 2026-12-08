@@ -1,4 +1,3 @@
-
 # DNSC E-Clearance Hub – REST API Specification
 
 **API Base URL:** `/api`  
@@ -13,7 +12,7 @@ The DNSC E-Clearance Hub exposes REST API endpoints for retrieving and updating 
 
 The API uses HTTP methods to identify the requested operation and JSON responses to communicate results.
 
-The API contains 12 endpoints, satisfying the Group requirement of at least 8 REST API endpoints.
+The API contains 14 endpoints, satisfying the Group requirement of at least 8 REST API endpoints.
 
 ## 2. Authentication and Authorization
 
@@ -25,6 +24,7 @@ The API uses the authenticated Flask session.
 | STAFF – LIBRARY | Library endpoints |
 | STAFF – ACCOUNTING | Accounting endpoints |
 | STAFF – STUDENT_AFFAIRS | Student Affairs endpoints |
+| STAFF – REGISTRAR | Access to Registrar-authorized student and clearance functions, including QR verification |
 | Unauthenticated user | Protected endpoints denied |
 
 Authentication responses:
@@ -40,20 +40,22 @@ The CSRF token endpoint is available to support session-based requests.
 
 All paths below are relative to `/api`.
 
-| No. | Method | Endpoint | Authorized role | Purpose |
-|---:|---|---|---|---|
+| No. | Method | Endpoint | Authorized Role | Purpose |
+|---|---|---|---|---|
 | 1 | GET | `/csrf-token` | Session-based CSRF support | Retrieve a CSRF token |
 | 2 | GET | `/clearance` | ADMIN | Retrieve clearance records |
-| 3 | GET | `/students` | ADMIN | Retrieve student records |
-| 4 | GET | `/student-affairs/records` | ADMIN, Student Affairs staff | Retrieve Student Affairs records |
-| 5 | GET | `/student-affairs/obligations` | ADMIN, Student Affairs staff | Retrieve student obligations |
-| 6 | POST | `/student-affairs/obligations` | ADMIN, Student Affairs staff | Create an obligation |
-| 7 | PATCH | `/student-affairs/obligations/{record_id}` | ADMIN, Student Affairs staff | Clear an obligation |
-| 8 | POST | `/student-affairs/review/{student_no}` | ADMIN, Student Affairs staff | Review Student Affairs clearance |
-| 9 | GET | `/library/records` | ADMIN, Library staff | Retrieve Library records |
-| 10 | PATCH | `/library/records/{record_id}` | ADMIN, Library staff | Update Library records |
-| 11 | GET | `/accounting/records` | ADMIN, Accounting staff | Retrieve Accounting records |
-| 12 | POST | `/accounting/payments/{record_id}` | ADMIN, Accounting staff | Record a payment |
+| 3 | POST | `/clearance/<student_no>/qr` | ADMIN; STUDENT (own record only) | Issue a student clearance QR code |
+| 4 | GET | `/students` | ADMIN | Retrieve student records |
+| 5 | GET | `/student-affairs/records` | ADMIN; Student Affairs staff | Retrieve Student Affairs records |
+| 6 | GET | `/student-affairs/obligations` | ADMIN; Student Affairs staff | Retrieve student obligations |
+| 7 | POST | `/student-affairs/obligations` | ADMIN; Student Affairs staff | Create a student obligation |
+| 8 | PATCH | `/student-affairs/obligations/<record_id>` | ADMIN; Student Affairs staff | Clear a student obligation |
+| 9 | POST | `/student-affairs/review/<student_no>` | ADMIN; Student Affairs staff | Review Student Affairs clearance |
+| 10 | GET | `/library/records` | ADMIN; Library staff | Retrieve Library records |
+| 11 | PATCH | `/library/records/<record_id>` | ADMIN; Library staff | Update a Library record |
+| 12 | GET | `/accounting/records` | ADMIN; Accounting staff | Retrieve Accounting records |
+| 13 | POST | `/accounting/payments/<record_id>` | ADMIN; Accounting staff | Record an Accounting payment |
+| 14 | POST | `/clearance/qr/verify` | ADMIN; authorized office staff | Verify a student clearance QR token |
 
 ## 4. Request Specifications
 
@@ -341,6 +343,65 @@ Example request:
 Successful response – HTTP 200.
 
 Returns a message, record ID, and new balance.
+
+### 4.13 Issue Student Clearance QR
+
+**Endpoint:** `POST /api/clearance/<student_no>/qr`
+
+**Authorization:** ADMIN or authenticated STUDENT (own student record only).
+
+**Description:** Issues a QR code for the student's clearance record for the active academic term.
+
+**Request Body:** None required.
+
+**Path Parameter:**
+- `student_no` – Student number in `YYYY-NNNNN` format.
+
+**Successful Response (201 Created):**
+- `message` – Confirmation message.
+- `qr_image` – Generated QR image.
+- `issued_at` – QR issuance timestamp.
+- `expires_at` – QR expiration timestamp.
+
+**Possible Error Responses:**
+- `400 Bad Request` – Invalid student number.
+- `401 Unauthorized` – User is not authenticated.
+- `403 Forbidden` – User is not authorized to issue the QR code.
+- `404 Not Found` – No clearance record exists for the active term.
+- `409 Conflict` – QR token issuance error.
+- `500 Internal Server Error` – Unexpected server error.
+
+### 4.14 Verify Student Clearance QR
+
+**Endpoint:** `POST /api/clearance/qr/verify`
+
+**Authorization:** ADMIN or STAFF assigned to LIBRARY, ACCOUNTING, REGISTRAR, or STUDENT_AFFAIRS.
+
+**Description:** Validates a submitted student clearance QR token.
+
+**Request Body:**
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `token` | String | Yes | QR verification token (maximum 4096 characters). |
+
+**Success Response – HTTP 200 OK**
+
+Returns the current student clearance verification result.
+
+Example JSON response:
+
+{
+  "valid": true,
+  "student_name": "Juan Dela Cruz",
+  "student_no": "****-*****",
+  "term": "1S 2026-2027",
+  "library_status": "CLEARED",
+  "accounting_status": "CLEARED",
+  "student_affairs_status": "CLEARED",
+  "overall_status": "CLEARED",
+  "expires_at": "2026-12-15T10:00:00+00:00"
+}
 
 ## 5. Common Validation Rules
 

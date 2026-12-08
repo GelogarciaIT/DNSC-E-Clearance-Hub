@@ -420,11 +420,11 @@
         <div class="header-content">
 
             <div class="brand">
-                <img src="{{ url_for('static', filename='images/DNSC E-Clearance Hub Logo.png') }}"
+                <img src="{{ url_for('static', filename='images/clearance-logo.png') }}"
                     alt="DNSC E-Clearance Hub Logo">
 
                 <div>
-                    <h1>DNSC E-Clearance Hub</h1>
+                    <h1>E-Clearance Hub</h1>
                     <p>Student Clearance Management System</p>
                 </div>
             </div>
@@ -596,6 +596,61 @@
             <div id="overallReasons"></div>
 
         </section>
+
+
+        <!-- DIGITAL CLEARANCE QR CODE -->
+
+        <section class="card" id="qrSection" style="margin-bottom: 30px;">
+
+            <h2 class="section-heading">My Digital Clearance Slip</h2>
+
+            <p style="color: var(--muted); font-size: 13px; line-height: 1.7; margin-bottom: 18px;">
+                Generate your official clearance QR code once all participating
+                offices have cleared your records. Present this QR code to
+                authorized school personnel for verification.
+            </p>
+
+            <div id="qrEligibilityMessage" style="background: #F3F7F3; padding: 14px; border-radius: 8px;
+                font-size: 13px; line-height: 1.6; margin-bottom: 16px;">
+                Your QR code will be available once your overall clearance is CLEARED.
+            </div>
+
+            <button type="button" id="generateQrButton" style="display: none; background: var(--primary); color: white;
+                border: none; padding: 12px 20px; border-radius: 7px;
+                font-weight: bold; cursor: pointer;">
+                Generate My QR Code
+            </button>
+
+            <p id="qrMessage" role="status" style="font-size: 13px; margin-top: 15px; line-height: 1.6;">
+            </p>
+
+            <div id="qrResult" style="display: none; margin-top: 20px; text-align: center;
+                border-top: 1px solid var(--border); padding-top: 20px;">
+
+                <img id="qrImage" src="" alt="Student Clearance QR Code"
+                    style="width: 240px; max-width: 100%; height: auto;">
+
+                <p style="font-size: 13px; color: var(--muted); margin-top: 12px;">
+                    Official DNSC E-Clearance QR Code
+                </p>
+
+                <p style="font-size: 12px; margin-top: 8px;">
+                    Issued: <strong id="qrIssuedAt"></strong>
+                </p>
+
+                <p style="font-size: 12px; margin-top: 6px;">
+                    Expires: <strong id="qrExpiresAt"></strong>
+                </p>
+
+                <p style="font-size: 12px; color: var(--muted); margin-top: 12px;">
+                    This QR code is valid for seven days. Generating a new
+                    code will invalidate your previous QR code.
+                </p>
+
+            </div>
+
+        </section>
+
 
     </main>
 

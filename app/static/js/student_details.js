@@ -6,6 +6,12 @@ document.addEventListener("DOMContentLoaded", () => {
     const loadingMessage = document.getElementById("loadingMessage");
     const errorMessage = document.getElementById("errorMessage");
 
+    // QR elements
+    const generateQrButton = document.getElementById("generateQrButton");
+    const qrEligibilityMessage = document.getElementById("qrEligibilityMessage");
+    const qrMessage = document.getElementById("qrMessage");
+    const qrResult = document.getElementById("qrResult");
+
     function setStatus(elementId, status) {
         const element = document.getElementById(elementId);
         const safeStatus = status || "UNKNOWN";
@@ -50,6 +56,102 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
+    function updateQrEligibility(overallStatus) {
+        if (overallStatus === "CLEARED") {
+            generateQrButton.style.display = "inline-block";
+
+            qrEligibilityMessage.textContent =
+                "Your clearance is fully CLEARED. You may now generate your official digital clearance QR code.";
+        } else {
+            generateQrButton.style.display = "none";
+            qrResult.style.display = "none";
+
+            qrEligibilityMessage.textContent =
+                "Your QR code is unavailable because your overall clearance is not yet fully CLEARED.";
+        }
+    }
+
+    function formatDate(value) {
+        const date = new Date(value);
+
+        if (Number.isNaN(date.getTime())) {
+            return value || "Not available";
+        }
+
+        return date.toLocaleString();
+    }
+
+    async function getCsrfToken() {
+        const response = await fetch("/api/csrf-token", {
+            method: "GET",
+            credentials: "same-origin",
+            headers: {
+                "Accept": "application/json"
+            }
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.csrf_token) {
+            throw new Error("Unable to obtain security token.");
+        }
+
+        return data.csrf_token;
+    }
+
+    async function generateQrCode() {
+        generateQrButton.disabled = true;
+        generateQrButton.textContent = "Generating...";
+        qrMessage.textContent = "";
+        qrResult.style.display = "none";
+
+        try {
+            const csrfToken = await getCsrfToken();
+
+            const response = await fetch(
+                `/api/clearance/${encodeURIComponent(studentNo)}/qr`,
+                {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Accept": "application/json",
+                        "X-CSRFToken": csrfToken
+                    }
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    data.error || "Unable to generate your QR code."
+                );
+            }
+
+            document.getElementById("qrImage").src = data.qr_image;
+
+            document.getElementById("qrIssuedAt").textContent =
+                formatDate(data.issued_at);
+
+            document.getElementById("qrExpiresAt").textContent =
+                formatDate(data.expires_at);
+
+            qrResult.style.display = "block";
+
+            qrMessage.textContent =
+                "Your digital clearance QR code was generated successfully.";
+
+        } catch (error) {
+            console.error("QR generation error:", error);
+
+            qrMessage.textContent = error.message;
+        } finally {
+            generateQrButton.disabled = false;
+            generateQrButton.textContent = "Generate New QR Code";
+        }
+    }
+
     async function loadStudentDetails() {
         try {
             const response = await fetch(
@@ -86,6 +188,8 @@ document.addEventListener("DOMContentLoaded", () => {
             setStatus("studentAffairsStatus", student.student_affairs_status);
             setStatus("overallStatusDetails", student.overall_status);
 
+            updateQrEligibility(student.overall_status);
+
             displayReasons("libraryReasons", student.library_reasons);
             displayReasons("accountingReasons", student.accounting_reasons);
             displayReasons("studentAffairsReasons", student.student_affairs_reasons);
@@ -101,6 +205,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 `Unable to load student clearance details: ${error.message}`;
         }
     }
+
+    generateQrButton.addEventListener("click", generateQrCode);
 
     loadStudentDetails();
 });

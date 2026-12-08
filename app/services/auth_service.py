@@ -10,7 +10,14 @@ from database.db import get_connection
 PASSWORD_HASH_METHOD = "pbkdf2:sha256:600000"
 
 
-def create_user(username, password, role, student_no=None, office=None):
+def create_user(
+    username,
+    password,
+    role,
+    student_no=None,
+    office=None,
+    must_change_password=0
+):
 
     password_hash = generate_password_hash(
         password,
@@ -28,15 +35,17 @@ def create_user(username, password, role, student_no=None, office=None):
                 password_hash,
                 role,
                 student_no,
-                office
+                office,
+                must_change_password
             )
-            VALUES (?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?)
         """, (
             username,
             password_hash,
             role,
             student_no,
-            office
+            office,
+            must_change_password
         ))
 
         connection.commit()
@@ -70,8 +79,10 @@ def authenticate_user(username, password):
                 role,
                 student_no,
                 office,
-                is_active
-            FROM users
+                is_active,
+                must_change_password,
+                session_version
+                FROM users
             WHERE username = ?
         """, (username,))
 
@@ -87,8 +98,10 @@ def authenticate_user(username, password):
             role,
             student_no,
             office,
-            is_active
-        ) = user
+            is_active,
+            must_change_password,
+            session_version
+            ) = user
 
         if not is_active:
             return None
@@ -117,8 +130,50 @@ def authenticate_user(username, password):
             "username": username,
             "role": role,
             "student_no": student_no,
-            "office": office
+            "office": office,
+            "must_change_password": bool(must_change_password),
+            "session_version": session_version
         }
+
+    finally:
+        connection.close()
+
+
+def change_password(user_id, new_password):
+
+    password_hash = generate_password_hash(
+        new_password,
+        method=PASSWORD_HASH_METHOD
+    )
+
+    connection = get_connection()
+
+    try:
+        cursor = connection.cursor()
+
+        cursor.execute("""
+            UPDATE users
+            SET
+                password_hash = ?,
+                must_change_password = 0
+            WHERE id = ?
+              AND is_active = 1
+        """, (
+            password_hash,
+            user_id
+        ))
+
+        if cursor.rowcount != 1:
+            connection.rollback()
+            return False
+
+        connection.commit()
+
+        return True
+
+    except Exception:
+        connection.rollback()
+        raise
 
     finally:
         connection.close()
