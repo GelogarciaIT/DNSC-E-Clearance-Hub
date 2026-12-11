@@ -14,8 +14,9 @@ All data here is synthetic. No real student records.
 | verify_manifest.py | Reference manifest check you can compare your importer against |
 
 ## Run the mock Registrar API
-    REGISTRAR_API_KEY=pick-your-own-dev-key python3 registrar_mock_api.py
-    curl -H "X-API-Key: pick-your-own-dev-key" "http://127.0.0.1:8001/api/v1/students?page=1&size=10"
+    export REGISTRAR_API_KEY="YOUR_LOCAL_DEV_KEY"
+    python3 registrar_mock_api.py
+    curl -H "X-API-Key: $REGISTRAR_API_KEY" "http://127.0.0.1:8001/api/v1/students?page=1&size=10"
 
 Endpoints: GET /api/v1/health, GET /api/v1/students?page=&size= (size 1-20), GET /api/v1/students/{student_id}
 Errors on purpose: 401 bad key, 404 unknown student, 400 bad paging, 503 on every 10th request (with Retry-After).
